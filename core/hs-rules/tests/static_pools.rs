@@ -171,7 +171,7 @@ struct SwiftClass {
 }
 
 fn ident_end(s: &str) -> usize {
-    s.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '.'))
+    s.find(|c: char| !(c.is_alphanumeric() || c == '_' || c == '.'))
         .unwrap_or(s.len())
 }
 
@@ -351,4 +351,71 @@ fn static_pools_match_swift_sources() {
         have.len(),
         have.iter().map(|p| p.targets.len()).sum::<usize>()
     );
+}
+
+/// 同一文件可以有多个注册类，文件级 fields 不能直接当成每个卡 ID 的协议列表。
+#[test]
+#[ignore = "全量档：按 Swift 类和继承链核对高亮及发现池"]
+fn predicate_sources_match_swift_classes() {
+    use std::collections::BTreeSet;
+    let ids = swift_card_ids(&repo_root());
+    let mut classes = BTreeMap::new();
+    for t in rules_toml::parse(&read("rules/inventory.toml")).unwrap() {
+        if t.header != "rule" {
+            continue;
+        }
+        let file = t.str("file").unwrap();
+        let src = read(file)
+            .lines()
+            .map(|l| l.split("//").next().unwrap())
+            .collect::<Vec<_>>()
+            .join("\n");
+        parse_classes(file, &src, &mut classes);
+    }
+    let tables = rules_toml::parse(&read("rules/predicates.toml")).unwrap();
+    for (header, base) in [
+        ("highlight", "ICardWithHighlight"),
+        ("discover", "DiscoverPoolCard"),
+    ] {
+        let mut expected = BTreeSet::new();
+        for c in classes.values() {
+            let Some(key) = c
+                .card_id
+                .as_deref()
+                .and_then(|s| s.strip_prefix("CardIds."))
+            else {
+                continue;
+            };
+            let mut k = c;
+            loop {
+                if k.bases.iter().any(|b| {
+                    b == base
+                        || (header == "discover" && b == "ICardWithDynamicRelatedCardsSummary")
+                }) {
+                    let id = ids
+                        .get(key)
+                        .unwrap_or_else(|| panic!("{}: 缺 {key}", c.file));
+                    if exists(id) {
+                        expected.insert(id.clone());
+                    }
+                    break;
+                }
+                let Some(parent) = k.bases.iter().find_map(|b| classes.get(b)) else {
+                    break;
+                };
+                k = parent;
+            }
+        }
+        let actual = tables
+            .iter()
+            .filter(|t| t.header == header)
+            .flat_map(|t| t.arr("sources").unwrap().iter().cloned())
+            .collect::<BTreeSet<_>>();
+        assert!(
+            expected == actual,
+            "{header} 漏 {:?}，多 {:?}",
+            expected.difference(&actual).collect::<Vec<_>>(),
+            actual.difference(&expected).collect::<Vec<_>>()
+        );
+    }
 }

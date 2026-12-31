@@ -75,10 +75,7 @@ impl TypeList {
     }
 }
 
-/// 旧版 `hasRace(_:)`：只看前两个类型。
-pub(super) fn has_race(card: &Card, race: Race) -> bool {
-    card.races().take(2).any(|r| r == race)
-}
+pub(super) use crate::has_race;
 
 /// 打出的一张随从：`(实体 id, 卡)`；类型由卡现算，检查点里少存一份。
 pub(super) type PlayedMinion = (u32, CardIdx);

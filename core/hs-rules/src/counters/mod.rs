@@ -20,5 +20,4 @@ pub use minion_types::MINION_TYPES;
 pub use registry::{COUNTER_COUNT, CounterId, CounterSpec, Subscription};
 pub use state::{BlockRef, Counters, TagEvent, subscribed, wants};
 pub use value::CounterValue;
-pub(crate) use view::group_has_class;
 pub use view::{CounterView, KnownCards, ViewInput};

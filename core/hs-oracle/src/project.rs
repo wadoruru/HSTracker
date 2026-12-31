@@ -35,8 +35,8 @@ pub const PHASE2_EXCLUDED: &[(&str, &str)] = &[
 pub const PERMANENTLY_EXCLUDED: &str = "queued_action_count";
 
 /// 阶段 3 已摘除的投影（`docs/rewrite/stage3/T3-01.md` §1.5）：后续任务把字段加进来即视为摘除，
-/// 默认口径（`2-full`）随之把它纳入对账；更窄的 `2-core` / `2-entities` 不受影响。T3-03 起有 `counters`，T3-04 起有 `secrets`。
-pub const PHASE3_UNEXCLUDED: &[&str] = &["secrets", "counters"];
+/// 默认口径（`2-full`）随之把它纳入对账；更窄的 `2-core` / `2-entities` 不受影响。T3-03 起有 `counters`，T3-04 起有 `secrets`，T3-05 起有 `highlights`。
+pub const PHASE3_UNEXCLUDED: &[&str] = &["secrets", "counters", "highlights"];
 
 /// 阶段 3 可摘除的投影：`PHASE2_EXCLUDED` 去掉 [`PERMANENTLY_EXCLUDED`]，保持表内顺序。
 pub fn stage3_panels() -> impl Iterator<Item = &'static str> {
@@ -1037,17 +1037,20 @@ mod tests {
 
     #[test]
     fn stage3_unexclude_switches() {
-        // 默认口径摘除了 counters（T3-03）与 secrets（T3-04），其余仍按 PHASE2_EXCLUDED 排除。
-        assert_eq!(PHASE3_UNEXCLUDED, ["secrets", "counters"]);
+        // 默认口径摘除了 counters（T3-03）与 secrets（T3-04）和 highlights（T3-05），其余仍按 PHASE2_EXCLUDED 排除。
+        assert_eq!(PHASE3_UNEXCLUDED, ["secrets", "counters", "highlights"]);
         let default = DiffScope::full_phase2();
-        assert_eq!(default.unexcluded_panels(), vec!["secrets", "counters"]);
+        assert_eq!(
+            default.unexcluded_panels(),
+            vec!["secrets", "counters", "highlights"]
+        );
         assert!(default.compares_counters() && default.compares_secrets());
         assert_eq!(
             default.excluded_panels(),
             PHASE2_EXCLUDED
                 .iter()
                 .map(|&(p, _)| p)
-                .filter(|&p| p != "counters" && p != "secrets")
+                .filter(|&p| !PHASE3_UNEXCLUDED.contains(&p))
                 .collect::<Vec<_>>()
         );
         // 更窄的阶段 2 口径不带阶段 3 投影。
@@ -1077,7 +1080,7 @@ mod tests {
         assert!(!effects.is_full_phase2());
         assert_eq!(
             effects.unexcluded_panels(),
-            vec!["secrets", "counters", "active_effects"]
+            vec!["secrets", "counters", "active_effects", "highlights"]
         );
         assert!(!effects.excluded_panels().contains(&"active_effects"));
         assert!(effects.excluded_panels().contains(&"queued_action_count"));

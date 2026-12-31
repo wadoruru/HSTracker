@@ -82,7 +82,7 @@ pub fn counter_input<'a>(st: &'a GameState, legal: Option<&'a BTreeSet<CardIdx>>
 }
 
 /// `CardClass(rawValue:)`：`original_class` 存的是小写的 Swift 枚举名。
-fn class(name: &str) -> Option<CardClass> {
+pub(super) fn class(name: &str) -> Option<CardClass> {
     (0..=14)
         .map(CardClass::from_u32)
         .find(|c| c.swift_name() == Some(name))

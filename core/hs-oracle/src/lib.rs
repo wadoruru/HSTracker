@@ -13,6 +13,7 @@ pub mod counters;
 pub mod deviation;
 pub mod diff;
 pub mod driver;
+pub mod highlights;
 pub mod manifest;
 pub mod project;
 pub mod record;

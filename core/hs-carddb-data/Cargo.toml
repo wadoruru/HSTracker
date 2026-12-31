@@ -4,5 +4,9 @@ version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
+[lib]
+# 当前没有可执行的文档示例。新增示例时重新启用。
+doctest = false
+
 [lints]
 workspace = true

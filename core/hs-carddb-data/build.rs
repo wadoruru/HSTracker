@@ -1,4 +1,4 @@
-//! 只做一件事：`data/CardDefs.bin` 缺失或与 `carddb.lock.toml` 记录的 sha256 对不上就报错，
+//! 校验内嵌卡库和 L2 规则的 sha256，缺失或与 `carddb.lock.toml` 不符时报错，
 //! 提示先跑 `scripts/build-rust.sh xtask sync-cards`。
 
 #[path = "build_support/sha256.rs"]
@@ -18,9 +18,24 @@ fn main() {
     println!("cargo::rerun-if-changed=build_support/sha256.rs");
     println!("cargo::rerun-if-changed=carddb.lock.toml");
     println!("cargo::rerun-if-changed=data/CardDefs.bin");
-
     let lock = std::fs::read_to_string("carddb.lock.toml")
         .unwrap_or_else(|e| fail(&format!("读不到 carddb.lock.toml：{e}")));
+    for (path, key) in [
+        ("../../rules/predicates.toml", "predicates_sha256"),
+        (
+            "../hs-carddb/src/generated/enums.rs",
+            "predicates_enums_sha256",
+        ),
+    ] {
+        println!("cargo::rerun-if-changed={path}");
+        let data = std::fs::read(path).unwrap_or_else(|e| fail(&format!("读取 {path} 失败：{e}")));
+        let expected = format!("{key} = \"{}\"", sha256::hex_digest(&data));
+        if !lock.lines().any(|line| line == expected) {
+            fail(&format!(
+                "{path} 与 L2 编译时不一致，若刚更新了 Swift 枚举，请重新运行一次 sync-cards"
+            ));
+        }
+    }
     let expected = lock
         .lines()
         .find_map(|l| l.trim().strip_prefix("bin_sha256 = "))

@@ -94,6 +94,7 @@ pub struct CardDb {
     collectible: &'static [u8],
     terms: &'static [u8],
     pools: &'static [u8],
+    predicates: Option<&'static [u8]>,
 }
 
 impl fmt::Debug for CardDb {
@@ -149,16 +150,27 @@ impl CardDb {
             return Err(err("段数不对"));
         }
         let mut secs: [&'static [u8]; format::SECTION_COUNT] = [&[]; format::SECTION_COUNT];
+        let mut end = format::HEADER_SIZE;
         for (i, sec) in secs.iter_mut().enumerate() {
             let off = u32_at(b, 24 + i * 8) as usize;
             let len = u32_at(b, 24 + i * 8 + 4) as usize;
             *sec = b
                 .get(off..off.checked_add(len).ok_or_else(|| err("段越界"))?)
                 .ok_or_else(|| err("段越界"))?;
+            end = end.max(off + len);
         }
         let count = u32_at(b, 16);
         let n = count as usize;
+        let predicates = match &b[end..] {
+            [] => None,
+            tail => Some(
+                tail.strip_prefix(&format::PREDICATES_MAGIC)
+                    .filter(|v| !v.is_empty())
+                    .ok_or_else(|| err("无效 L2 规则段"))?,
+            ),
+        };
         let db = Self {
+            predicates,
             build: u32_at(b, 12),
             count,
             cards: secs[format::SEC_CARDS],
@@ -193,6 +205,11 @@ impl CardDb {
             return Err(err("静态卡池段长度不符"));
         }
         Ok(db)
+    }
+
+    /// L2 预编译程序。旧 v2 卡库不带此扩展，读取普通卡牌和 L1 不受影响。
+    pub fn predicates(&self) -> Option<&'static [u8]> {
+        self.predicates
     }
 
     /// 逐卡、逐条索引、逐个字符串引用的完整校验（会读遍整份数据，只在测试里用）。
@@ -874,6 +891,18 @@ mod tests {
             err.contains("版本 1 不是 2") && err.contains("sync-cards"),
             "{err}"
         );
+    }
+
+    #[test]
+    fn l2_extension_preserves_v2_and_rejects_unknown_trailers() {
+        let bytes = hs_carddb_data::CARD_DEFS;
+        let before =
+            bytes.len() - db().predicates().unwrap().len() - format::PREDICATES_MAGIC.len();
+        let legacy = CardDb::from_bytes(&bytes[..before]).unwrap();
+        assert!(legacy.predicates().is_none());
+        assert_eq!(legacy.static_pools().count(), db().static_pools().count());
+        assert!(CardDb::from_bytes(&bytes[..before + 1]).is_err());
+        assert!(CardDb::from_bytes(&bytes[..before + format::PREDICATES_MAGIC.len()]).is_err());
     }
 
     #[test]

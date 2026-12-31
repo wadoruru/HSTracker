@@ -7,14 +7,18 @@
 //! - T3-01：盘点清单 `rules/inventory.toml`（`tests/inventory.rs` 校验）与 [`RulesState`]；
 //! - T3-03：66 种构筑计数器 [`counters`]，双方各一份状态放在 [`RulesState::counters`]；
 //! - T3-04：对手奥秘推导 [`secrets`]，状态放在 [`RulesState::secrets`]；
+//! - T3-05：[`predicates`] 读取高亮、死亡记录和发现池条件，按需筛选关联卡。
 //! - T3-02：L1 静态卡池。`rules/static_pools.toml` 由 `xtask sync-cards` 烘焙进 `CardDefs.bin`，
 //!   [`related`] 按旧版三个调用点查表产出关联卡；纯查表、不读对局历史，不占 [`RulesState`]。
 //!   [`rules_toml`] 是规则文件的受限 TOML 解析与第一级护栏 ①②（xtask 经 `#[path]` 共用）。
 
 #![forbid(unsafe_code)]
 
+use hs_carddb::{Card, CardClass, CardIdx, CardSet};
+
 pub mod counters;
 pub mod pool_stats;
+pub mod predicates;
 pub mod related;
 pub mod rules_toml;
 pub mod secrets;
@@ -35,6 +39,38 @@ impl RulesState {
     pub fn heap_bytes(&self) -> usize {
         self.counters.heap_bytes() + self.secrets.heap_bytes()
     }
+}
+
+use predicates::program::{group_has_class, has_race, listed_collectible};
+
+/// 游客能带走这张胜地历险记的牌的职业（`Card.swift:259-270`、`:337-351`）。
+fn tourist_visit_class(c: &Card) -> Option<CardClass> {
+    use CardClass as K;
+    if c.tourist() > 0 || c.set() != Some(CardSet::IslandVacation) {
+        return None;
+    }
+    Some(match c.class() {
+        K::Rogue => K::Paladin,
+        K::Warlock => K::Rogue,
+        K::Deathknight => K::Warlock,
+        K::Shaman => K::Deathknight,
+        K::Demonhunter => K::Shaman,
+        K::Priest => K::Demonhunter,
+        K::Hunter => K::Priest,
+        K::Warrior => K::Hunter,
+        K::Druid => K::Warrior,
+        K::Mage => K::Druid,
+        _ => return None,
+    })
+}
+
+/// CardUtils.isCardFromPlayerClass，计数器与对手可能持有行共用。
+fn matches_player_class(idx: CardIdx, class: CardClass, ignore_neutral: bool) -> bool {
+    let c = hs_carddb::db().card(idx);
+    c.class() == class
+        || crate::group_has_class(c.multi_class_group(), class)
+        || tourist_visit_class(&c) == Some(class)
+        || (!ignore_neutral && c.class() == CardClass::Neutral)
 }
 
 #[cfg(test)]

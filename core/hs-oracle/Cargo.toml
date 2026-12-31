@@ -15,5 +15,9 @@ hs-rules.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
+[lib]
+# 当前没有可执行的文档示例。新增示例时重新启用。
+doctest = false
+
 [lints]
 workspace = true

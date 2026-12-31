@@ -4,10 +4,9 @@
 //! - 双方奥秘区里的任务实体（`player.objectives`，`Game.swift:5498` / `5548`）；
 //! - 记牌器卡条行（`TrackerCardHoverHandler.swift:111`，同一 `(side, card, effect)` 只算一次）。
 //!
-//! T3-02 只接 L1 静态卡池（`CardDefs.bin` 里烘焙的 `rules/static_pools.toml`）：源卡不在 L1 表里的
-//! 一律不产出条目，留给 T3-05（L2 谓词）与 T3-06（L3 Hook、实体存的卡）。
+//! 先取 L1 静态卡池，其余源卡调用传入的 L2 动态查询，空结果可回退到实体保存的卡。L3 特例留给 T3-06。
 //! L1 卡的 `shouldShowForOpponent` 全部恒为 `false`（95 张逐个核过 Swift 源码），所以 L1 对
-//! `opponent_tracker.related_cards`（「对手可能持有」）没有贡献，本模块也不产出那一项。
+//! `opponent_tracker.related_cards`（「对手可能持有」）没有贡献，L2 的五个复活来源沿用本层死亡规则。
 
 use hs_carddb::{CardIdx, CardSet, CardType, DbfId, PoolLookup};
 use hs_model::{CardRow, Entity, EntityCardRef, ExtraInfo, GameTag, Side};
@@ -25,6 +24,21 @@ pub enum RelatedSource {
     TrackerRow,
 }
 
+/// 统计取目标费用桶的并集；没有目标时旧版显示破折号和空柱状图。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PoolSummary {
+    Cards { stats: PoolStats, count: usize },
+    NoTargets { has_minions: bool, count: usize },
+}
+
+impl PoolSummary {
+    pub fn is_large(&self) -> bool {
+        match self {
+            Self::Cards { count, .. } | Self::NoTargets { count, .. } => *count > 20,
+        }
+    }
+}
+
 /// 一条关联卡结果。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RelatedEntry {
@@ -40,13 +54,15 @@ pub struct RelatedEntry {
     pub effect_card: EntityCardRef,
     /// 取到的关联卡，保持旧版顺序、可重复；取不到的槽位（旧版 `nil`）不在里面。
     pub related: Vec<CardIdx>,
-    /// 池统计；只有 Outfinder 统计卡才有，L1 恒为 `None`（见 [`crate::pool_stats`]）。
-    pub pool_stats: Option<PoolStats>,
+    /// 池统计；只有发现等统计卡才有，L1 恒为 `None`（见 [`crate::pool_stats`]）。
+    pub pool_stats: Option<PoolSummary>,
 }
 
 /// 三个调用点的全部结果。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RelatedCards {
+    /// 对手按职业、赛制、死亡记录推断的可能持有行，同时作为悬停源。
+    pub opponent_possible: Vec<CardRow>,
     /// 手牌与任务实体，按实体 id 升序。
     pub by_entity: Vec<RelatedEntry>,
     /// 记牌器卡条行，按传入顺序（去重后）；规范排序由投影层按 Oracle 的卡 id 写法做。
@@ -97,6 +113,58 @@ pub fn static_related(card: &EntityCardRef) -> Option<Vec<CardIdx>> {
     )
 }
 
+/// 同时有高亮和固定关联卡的处理器，以及按职业、计数器筛选的小型卡池。
+pub fn related_for_player(
+    id: &str,
+    side: Side,
+    class: hs_carddb::CardClass,
+    counters: &crate::counters::Counters,
+) -> Option<Vec<CardIdx>> {
+    use hs_carddb::cards::*;
+
+    let fixed: &[CardIdx] = match id {
+        "TIME_619" | "TIME_619t2" => &[TIME_619t3, TIME_619t4, TIME_619t5],
+        "SC_410" => &[SC_403a, SC_403b, SC_403c, SC_403d, SC_403f],
+        "BE_703" => &[BE_009, BE_013, BE_017, BE_784],
+        "TIME_870" => &[TIME_870t],
+        // DirdraRebelCaptain 和 VoroneiRecruiter 共用 CrewmateGenerator。
+        "GDB_117" => return static_related(&GDB_471.into()),
+        "CORE_NEW1_031" | "NEW1_031" | "VAN_NEW1_031" | "EDR_853" | "OG_211" | "CORE_OG_211"
+        | "DMF_123" | "TOY_353" | "MEND_301" | "LOOT_217" => {
+            return (side == Side::Player).then(|| counters.companions(side).to_vec());
+        }
+        "GDB_102" | "GDB_876" => {
+            let schematic = id == "GDB_102";
+            if schematic && class == hs_carddb::CardClass::Invalid {
+                return None;
+            }
+            let mut pieces = Vec::new();
+            for idx in [
+                GDB_466, GDB_105, GDB_110, GDB_103, GDB_108, GDB_106, GDB_112, GDB_104, GDB_109,
+                GDB_111, GDB_107, SC_409, SC_405, SC_406,
+            ] {
+                if crate::predicates::is_class(&hs_carddb::db().card(idx), class) {
+                    continue;
+                }
+                pieces.push(idx);
+                // StarshipSchematic.swift 的 SpecimenClaw 有两个槽位，保留重复和原顺序。
+                if schematic && idx == GDB_107 {
+                    pieces.push(idx)
+                }
+            }
+            if !schematic {
+                pieces.sort_by_key(|&i| hs_carddb::db().card(i).cost())
+            }
+            return Some(pieces);
+        }
+        _ => {
+            return crate::predicates::larvae(id, class)
+                .or_else(|| crate::predicates::Predicates::registered().collectible(id));
+        }
+    };
+    Some(fixed.to_vec())
+}
+
 /// 按 `dbfId` 取卡（旧版 `Cards.by(dbfId:collectible: false)`：文档顺序第一张）。
 fn by_dbf(dbf: i64) -> Option<EntityCardRef> {
     let dbf = u32::try_from(dbf).ok()?;
@@ -127,6 +195,37 @@ fn row_effect_card(r: &CardRow) -> EntityCardRef {
     }
 }
 
+/// 默认可见性下的五个 L2 来源（无别名）。旧版检查对手初始职业，按实际复活列表长度判定。
+pub fn opponent_possible(
+    original: Option<hs_carddb::CardClass>,
+    legal: Option<&std::collections::BTreeSet<CardIdx>>,
+    related_count: impl Fn(&str) -> usize,
+) -> Vec<CardRow> {
+    use hs_carddb::cards::*;
+    let (Some(class), Some(legal)) = (original, legal) else {
+        return Vec::new();
+    };
+    [
+        (VAC_948, 2),
+        (ETC_208, 2),
+        (TOY_607, 1),
+        (BAR_334, 1),
+        (EDR_455, 1),
+    ]
+    .into_iter()
+    .filter(|(idx, min)| {
+        legal.contains(idx)
+            && crate::matches_player_class(*idx, class, false)
+            && related_count(hs_carddb::db().card(*idx).card_id().as_str()) >= *min
+    })
+    .map(|(idx, _)| {
+        let mut row = CardRow::new(idx.into());
+        row.count = 1;
+        row
+    })
+    .collect()
+}
+
 /// 三个调用点一起算。
 ///
 /// - `player_hand`：我方手牌实体（旧版 `player.hand`）；
@@ -136,17 +235,23 @@ pub fn related_cards<'a>(
     player_hand: impl IntoIterator<Item = &'a Entity>,
     objectives: impl IntoIterator<Item = (Side, &'a Entity)>,
     tracker_rows: impl IntoIterator<Item = (Side, &'a CardRow)>,
+    dynamic: impl Fn(Side, &str, Option<&Entity>) -> Option<(Vec<CardIdx>, Option<PoolSummary>)>,
 ) -> RelatedCards {
     let mut out = RelatedCards::default();
+    let resolve = |side, effect: &EntityCardRef, entity: Option<&Entity>| {
+        static_related(effect)
+            .map(|cards| (cards, None))
+            .or_else(|| dynamic(side, effect.log_id()?, entity))
+    };
     let entity_entry = |side, source, e: &Entity, effect: EntityCardRef| {
-        static_related(&effect).map(|related| RelatedEntry {
+        resolve(side, &effect, Some(e)).map(|(related, pool_stats)| RelatedEntry {
             side,
             source,
             entity_id: Some(e.id),
             card: e.card.clone(),
             effect_card: effect,
             related,
-            pool_stats: None,
+            pool_stats,
         })
     };
     for e in player_hand {
@@ -175,9 +280,9 @@ pub fn related_cards<'a>(
         if seen.contains(&key) {
             continue;
         }
-        let related = static_related(&effect);
+        let related = resolve(side, &effect, None);
         seen.push(key);
-        if let Some(related) = related {
+        if let Some((related, pool_stats)) = related {
             out.by_tracker_row.push(RelatedEntry {
                 side,
                 source: RelatedSource::TrackerRow,
@@ -185,7 +290,7 @@ pub fn related_cards<'a>(
                 card: row.card.clone(),
                 effect_card: effect,
                 related,
-                pool_stats: None,
+                pool_stats,
             });
         }
     }
@@ -212,6 +317,57 @@ mod tests {
         e.card = card(card_id);
         e.set_tag(GameTag::Zone, i64::from(Zone::Hand.to_u32()));
         e
+    }
+
+    #[test]
+    fn protoss_pools_follow_swift_collectible_order() {
+        use hs_carddb::{GameTag, db};
+        for (id, kind) in [("SC_760", CardType::Spell), ("SC_762", CardType::Minion)] {
+            let mut expected: Vec<_> = db()
+                .iter()
+                .filter(crate::listed_collectible)
+                .filter(|c| {
+                    c.faction() == Some(GameTag::Protoss)
+                        && c.card_type() == kind
+                        && c.card_id().as_str() != id
+                })
+                .map(|c| c.idx())
+                .collect();
+            expected.sort_by_key(|&i| db().card(i).cost());
+            assert!(!expected.is_empty());
+            assert_eq!(
+                related_for_player(
+                    id,
+                    Side::Player,
+                    hs_carddb::CardClass::Mage,
+                    &Default::default()
+                ),
+                Some(expected)
+            );
+        }
+    }
+
+    #[test]
+    fn player_rules_keep_order_and_side() {
+        use hs_carddb::CardClass;
+        let counters = crate::counters::Counters::default();
+        let cards = |id, side| related_for_player(id, side, CardClass::Rogue, &counters);
+        assert_eq!(
+            cards("OG_211", Side::Player).unwrap(),
+            counters.companions(Side::Player)
+        );
+        assert!(cards("OG_211", Side::Opponent).is_none());
+        assert_eq!(cards("GDB_117", Side::Player).unwrap().len(), 8);
+        assert_eq!(
+            cards("TIME_619t2", Side::Player).unwrap(),
+            [cards::TIME_619t3, cards::TIME_619t4, cards::TIME_619t5]
+        );
+        let pieces = cards("GDB_102", Side::Player).unwrap();
+        assert_eq!(pieces.iter().filter(|&&i| i == cards::GDB_107).count(), 2);
+        assert!(!pieces.contains(&cards::GDB_466));
+        let sorted = cards("GDB_876", Side::Player).unwrap();
+        assert_eq!(sorted.len() + 1, pieces.len());
+        assert!(sorted.is_sorted_by_key(|&i| hs_carddb::db().card(i).cost()));
     }
 
     #[test]
@@ -269,6 +425,7 @@ mod tests {
                 (Side::Opponent, &rows[0]),
                 (Side::Player, &rows[2]),
             ],
+            |_, _, _| None,
         );
         let by_entity: Vec<_> = out
             .by_entity
@@ -307,20 +464,24 @@ mod tests {
         // 手牌：CRAFTABLE_SECOND_HALF_DBID > 1 取效果半张
         let mut e = entity(7, "CS2_231");
         e.set_tag(GameTag::CraftableSecondHalfDbid, i64::from(effect.0));
-        let out = related_cards([&e], [], []);
+        let out = related_cards([&e], [], [], |_, _, _| None);
         assert_eq!(out.by_entity.len(), 1);
         assert_eq!(out.by_entity[0].card, EntityCardRef::from(cards::CS2_231));
         assert_eq!(ids(&out.by_entity[0].related), ["CAP_805t"]);
         // 值 1 是「还在挑」，不是卡
         e.set_tag(GameTag::CraftableSecondHalfDbid, 1);
-        assert!(related_cards([&e], [], []).by_entity.is_empty());
+        assert!(
+            related_cards([&e], [], [], |_, _, _| None)
+                .by_entity
+                .is_empty()
+        );
         // 卡条行：后半 dbfId > 0 取那张
         let mut row = CardRow::new(EntityCardRef::from(cards::CS2_231));
         row.extra_info = ExtraInfo::Assembled {
             first_half_dbf_id: DbfId(0),
             second_half_dbf_id: effect,
         };
-        let out = related_cards([], [], [(Side::Player, &row)]);
+        let out = related_cards([], [], [(Side::Player, &row)], |_, _, _| None);
         assert_eq!(ids(&out.by_tracker_row[0].related), ["CAP_805t"]);
     }
 }

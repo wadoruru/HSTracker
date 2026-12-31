@@ -11,8 +11,8 @@ use std::time::Instant;
 
 use hs_oracle::adapter::EngineAdapter;
 use hs_oracle::driver::{
-    DeckPass, EngineKind, LoadedSource, RunConfig, collect_sampling_points_block_depth,
-    replay_deck_check, run_reconciliation, verify_corpus_structure,
+    DeckPass, EngineKind, LoadedSource, ReconciliationBatch, RunConfig,
+    collect_sampling_points_block_depth, replay_deck_check, verify_corpus_structure,
 };
 use hs_oracle::manifest::{default_oracle_dir, find_repo_root, load_oracle_inputs};
 use hs_oracle::project::DiffScope;
@@ -153,6 +153,7 @@ fn fixture_tier_oracle_reconciliation() {
     assert!(struct_records > 0 && struct_forced > 0);
 
     let started = Instant::now();
+    let batch = ReconciliationBatch::new(&oracle_dir);
     let cfg = RunConfig {
         oracle_dir: oracle_dir.clone(),
         engine: EngineKind::Echo,
@@ -162,7 +163,7 @@ fn fixture_tier_oracle_reconciliation() {
         all_diffs: false,
         verify_sha256: false,
     };
-    let report = run_reconciliation(&cfg).expect("快档 fixture Echo 对账失败");
+    let report = batch.run(&cfg).expect("快档 fixture Echo 对账失败");
     let elapsed_ms = started.elapsed().as_millis();
     println!(
         "FIXTURE TIER ECHO: {} games, passed={}, elapsed={} ms",
@@ -181,15 +182,11 @@ fn fixture_tier_oracle_reconciliation() {
 
     // 轻量冒烟：NullEngine 在 1 份小 fixture 上能报首差异且不 panic。
     let null_cfg = RunConfig {
-        oracle_dir,
         engine: EngineKind::Null,
-        scope: DiffScope::full_phase2(),
         slugs: Some(vec!["fixture__2026-09-14-standard".to_owned()]),
-        source_type_filter: Some("fixture".to_owned()),
-        all_diffs: false,
-        verify_sha256: false,
+        ..cfg.clone()
     };
-    let null_report = run_reconciliation(&null_cfg).expect("NullEngine 冒烟失败");
+    let null_report = batch.run(&null_cfg).expect("NullEngine 冒烟失败");
     assert_eq!(null_report.total_games, 1);
     assert_eq!(null_report.structural_error_games, 0);
     assert_eq!(null_report.diff_games, 1);
@@ -199,15 +196,10 @@ fn fixture_tier_oracle_reconciliation() {
     // （62 份 GM7 局走 CLI 验证）。
     let real_started = Instant::now();
     let real_cfg = RunConfig {
-        oracle_dir: default_oracle_dir(),
         engine: EngineKind::Real,
-        scope: DiffScope::full_phase2(),
-        slugs: None,
-        source_type_filter: Some("fixture".to_owned()),
-        all_diffs: false,
-        verify_sha256: false,
+        ..cfg
     };
-    let real_report = run_reconciliation(&real_cfg).expect("真引擎 2-full 对账失败");
+    let real_report = batch.run(&real_cfg).expect("真引擎 2-full 对账失败");
     println!(
         "FIXTURE TIER REAL 2-full: {} games, passed={}, identity checked={} ok={}, elapsed={} ms",
         real_report.total_games,

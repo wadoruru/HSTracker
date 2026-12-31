@@ -14,7 +14,7 @@ use std::collections::BTreeSet;
 use hs_carddb::{CardClass, CardIdx, CardSet, CardType, GameTag, SpellSchool, cards, db};
 
 use super::table::{SecretId, SecretSet};
-use crate::counters::group_has_class;
+use crate::group_has_class;
 
 /// 生成器能造出什么（旧版 `isInGeneratorPool`）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

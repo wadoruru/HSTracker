@@ -24,11 +24,14 @@
 //!                    count u32 + 0u32 + count × (source u32, start u32, len u32, flags u32)，按 source 升序；
 //!                    随后是 u32 关联卡池（CardIdx，保持旧版顺序、可重复），start / len 按 u32 计；
 //!                    flags 见 POOL_*
+//!   可选扩展（紧随最后一段，不计入其长度，旧读端跳过）
+//!   PREDICATES_MAGIC + L2 字节码及费用升序候选，编码见 hs-rules/src/predicates/program.rs。
 //! ```
 //!
 //! 版本：1 = T2-02 原始 7 段；2 = T3-02 加 `SEC_STATIC_POOLS`。读端只认 [`VERSION`]，旧版本明确报错。
 
 pub(crate) const MAGIC: [u8; 8] = *b"HSCARDDB";
+pub(crate) const PREDICATES_MAGIC: [u8; 8] = *b"HSPRED01";
 pub(crate) const VERSION: u32 = 2;
 
 pub(crate) const SEC_CARDS: usize = 0;
