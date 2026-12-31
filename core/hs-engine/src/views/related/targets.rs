@@ -80,12 +80,7 @@ pub(super) fn targets(
         R::Companion(offset) => {
             Some(counter(CounterId::AnimalCompanion) + if local { i64::from(offset) } else { 0 })
         }
-        R::Corpses => player.and_then(|p| {
-            p.tags()
-                .iter()
-                .find(|(t, _)| *t == T::Corpses)
-                .map(|&(_, n)| n.min(8))
-        }),
+        R::Corpses => st.side(side).corpses_left.map(|n| n.min(8)),
         R::VoidSoul => Some(counter(CounterId::VoidSoul)),
         R::Mana if local => {
             let mana = player.map_or(0, |p| {

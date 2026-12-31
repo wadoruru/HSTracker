@@ -337,6 +337,53 @@ mod tests {
     }
 
     #[test]
+    fn corpse_farm_spends_before_clamping_and_resets_with_the_player() {
+        use crate::tag_actions::{invoke_queued_actions, tag_change};
+        let mut st = GameState::default();
+        st.player.id = 1;
+        st.opponent.id = 2;
+        st.log_game_type = Some("GT_RANKED".into());
+        st.is_in_menu = false;
+        for id in [1, 2] {
+            st.entities
+                .get_or_insert(id)
+                .set_tag(GameTag::Controller, i64::from(id));
+        }
+        let legal = std::collections::BTreeSet::from([
+            cards::CS2_231,
+            cards::CS2_182,
+            cards::EX1_298,
+            cards::EX1_572,
+        ]);
+        let player = PlayerTrackerView {
+            cards: vec![CardRow::new(cards::WW_374.into())],
+            ..Default::default()
+        };
+        let pool = |st: &GameState| {
+            related_cards_with_legal(st, &player, &Default::default(), Some(&legal))
+                .by_tracker_row
+                .remove(0)
+                .related
+        };
+        assert_eq!(pool(&st).len(), 4);
+        tag_change(&mut st, GameTag::Corpses, 1, 11, true);
+        assert_eq!(st.player.corpses_left, None);
+        invoke_queued_actions(&mut st);
+        assert_eq!(pool(&st), [cards::EX1_298]);
+        tag_change(&mut st, GameTag::CorpsesSpentThisGame, 1, 7, false);
+        assert_eq!(pool(&st), [cards::CS2_182]);
+        tag_change(&mut st, GameTag::Corpses, 2, 8, false);
+        assert_eq!(st.opponent.corpses_left, Some(8));
+        tag_change(&mut st, GameTag::CorpsesSpentThisGame, 1, 11, false);
+        assert_eq!(pool(&st), [cards::CS2_231]);
+        tag_change(&mut st, GameTag::Corpses, 1, 15, false);
+        assert_eq!(pool(&st), [cards::CS2_182]);
+        crate::lifecycle::reset(&mut st);
+        assert_eq!(st.player.corpses_left, None);
+        assert_eq!(st.opponent.corpses_left, None);
+    }
+
+    #[test]
     fn discounted_copies_use_their_own_cost_and_class() {
         let mut st = GameState::default();
         st.player.id = 1;

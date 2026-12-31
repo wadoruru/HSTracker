@@ -133,6 +133,8 @@ pub struct PlayerState {
     pub spells_played_on_friendly: Vec<u32>,
     /// 以对方角色为目标的法术。
     pub spells_played_on_enemy: Vec<u32>,
+    /// 旧版 corpsesLeft。未收到有效资源变化前为 None，已全部用完为 Some(0)。
+    pub corpses_left: Option<i64>,
     /// 本局死亡的随从（按死亡顺序）。
     pub dead_minions: Vec<u32>,
     /// 触发过的奥秘。
@@ -206,6 +208,7 @@ impl Default for PlayerState {
             spells_played: Vec::new(),
             spells_played_on_friendly: Vec::new(),
             spells_played_on_enemy: Vec::new(),
+            corpses_left: None,
             dead_minions: Vec::new(),
             secrets_triggered: Vec::new(),
             discarded_from_hand: Vec::new(),

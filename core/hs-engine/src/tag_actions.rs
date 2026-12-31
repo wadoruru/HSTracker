@@ -169,8 +169,26 @@ fn run_tag_action(st: &mut GameState, tag: GameTag, id: u32, value: i64, prev: i
         GameTag::Defending => secrets::combat_tag(st, id, value, false),
         GameTag::Damage => secrets::damage_change(st, id, value, prev),
         GameTag::Armor => secrets::armor_change(st, id, value, prev),
-        // hero_entity / maxresources / maxhandsize / corpses：旧版只更新面板与计数
-        // （职业、法力 / 手牌上限、尸体），不改实体与回合，归 T2-07 / 阶段 3。
+        GameTag::Corpses | GameTag::CorpsesSpentThisGame
+            if value > 0 && st.is_traditional_match() =>
+        {
+            // TagChangeActions.swift:732-770：创建队列里本次变化取事件值，另一项取执行时标签。
+            let Some(entity) = st.entities.get(id) else {
+                return;
+            };
+            let left = if tag == GameTag::Corpses {
+                value.saturating_sub(entity.tag(GameTag::CorpsesSpentThisGame))
+            } else {
+                entity.tag(GameTag::Corpses).saturating_sub(value)
+            };
+            if entity.is_controlled_by(st.player.id) {
+                st.player.corpses_left = Some(left);
+            } else if entity.is_controlled_by(st.opponent.id) {
+                st.opponent.corpses_left = Some(left);
+            }
+        }
+        // hero_entity / maxresources / maxhandsize：旧版只更新面板与计数
+        // （职业、法力 / 手牌上限），不改实体与回合，归 T2-07 / 阶段 3。
         _ => {}
     }
 }
