@@ -240,13 +240,20 @@ pub fn resolve(card_id: CardIdx, input: &Input<'_>) -> Option<Vec<EntityCardRef>
                 .collect();
             return (!ships.is_empty()).then_some(ships);
         }
-        TTN_859 | TOT_343 | ETC_074 => {
+        TTN_859 => {
             let mut cards = enemy(&other.cards_played_this_match);
-            if card_id == ETC_074 {
-                unique(&mut cards);
-            } else {
-                last(&mut cards, if card_id == TTN_859 { 1 } else { 2 });
-            }
+            last(&mut cards, 1);
+            cards
+        }
+        TOT_343 => {
+            // Reminisce.swift:25–27 读取对手的历史，但按追忆持有方的备牌还原实体。
+            let mut cards = own(&other.cards_played_this_match);
+            last(&mut cards, 2);
+            cards
+        }
+        ETC_074 => {
+            let mut cards = enemy(&other.cards_played_this_match);
+            unique(&mut cards);
             cards
         }
         TOY_960 => {

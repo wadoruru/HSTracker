@@ -296,3 +296,24 @@ fn opponent_thresholds_cover_the_twelve_swift_overrides() {
     let legal = BTreeSet::from([WON_105]);
     assert!(opponent_possible(Some(CardClass::Warlock), Some(&legal), |_| 4).is_empty());
 }
+
+#[test]
+fn reminisce_reads_enemy_history_but_processes_the_owners_sideboard() {
+    use crate::{DeckCard, DeckSideboard, DeckSpec};
+    let mut st = history();
+    st.bound_deck = Some(DeckSpec {
+        sideboards: vec![DeckSideboard {
+            owner: TOY_330.into(),
+            cards: vec![DeckCard::new("TOY_330t10", 1)],
+        }],
+        ..Default::default()
+    });
+    add(&mut st, 43, TOY_330, 2);
+    st.opponent.cards_played_this_match.push(43);
+    let result = rows(&st, &[TOT_343, TTN_859]);
+    assert_eq!(
+        result.by_tracker_row[0].related,
+        refs([EX1_015, TOY_330t10])
+    );
+    assert_eq!(result.by_tracker_row[1].related, refs([TOY_330]));
+}
