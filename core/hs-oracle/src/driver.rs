@@ -1454,8 +1454,40 @@ fn lookup_game_spec<'a>(
     Ok((source, spec))
 }
 
+/// 一批使用同一份不变语料的对账。仅共享全语料统计出的玩家名，
+/// 各轮的引擎、选局、身份断言和错误处理仍相互独立。换语料时新建一批。
+#[derive(Debug)]
+pub struct ReconciliationBatch<'a> {
+    oracle_dir: &'a Path,
+    // 已统计但没有候选名也是有效结果。读取失败不写入。
+    preferred_name: std::cell::OnceCell<Option<String>>,
+}
+
+impl<'a> ReconciliationBatch<'a> {
+    pub fn new(oracle_dir: &'a Path) -> Self {
+        Self {
+            oracle_dir,
+            preferred_name: std::cell::OnceCell::new(),
+        }
+    }
+
+    pub fn run(&self, config: &RunConfig) -> Result<crate::report::RunReport, OracleError> {
+        if config.oracle_dir != self.oracle_dir {
+            return Err(OracleError::InvalidData("同批对账不能切换语料目录".into()));
+        }
+        run_in_batch(config, &self.preferred_name)
+    }
+}
+
 /// 并行执行批量 Oracle 对账（多线程 `std::thread::scope`，LPT 按文件大小降序调度）。
 pub fn run_reconciliation(config: &RunConfig) -> Result<crate::report::RunReport, OracleError> {
+    ReconciliationBatch::new(&config.oracle_dir).run(config)
+}
+
+fn run_in_batch(
+    config: &RunConfig,
+    name: &std::cell::OnceCell<Option<String>>,
+) -> Result<crate::report::RunReport, OracleError> {
     let total_start = std::time::Instant::now();
     let manifest = crate::manifest::load_manifest(&config.oracle_dir)?;
 
@@ -1508,7 +1540,13 @@ pub fn run_reconciliation(config: &RunConfig) -> Result<crate::report::RunReport
         config.verify_sha256,
     )?;
 
-    let preferred_name = compute_preferred_local_name(&repo_root, &corpus_root, &inputs, &sources)?;
+    let preferred_name = match name.get() {
+        Some(value) => value,
+        None => {
+            let value = compute_preferred_local_name(&repo_root, &corpus_root, &inputs, &sources)?;
+            name.get_or_init(|| value)
+        }
+    };
 
     // 按 JSONL 文件大小降序调度（LPT），消除 88.7 MB 大单局尾延迟。
     let mut order: Vec<(usize, u64)> = selected
@@ -1949,6 +1987,29 @@ mod tests {
 
         assert_eq!(name_from_subset.as_deref(), Some("Carol#9"));
         assert_eq!(name_from_subset, name_from_full);
+    }
+
+    #[test]
+    fn batch_rejects_other_corpora_and_does_not_cache_failure() {
+        let tmp = TempDirGuard::new("batch");
+        let dir = tmp.0.join("missing");
+        let batch = ReconciliationBatch::new(&dir);
+        let mut cfg = RunConfig {
+            oracle_dir: dir.clone(),
+            engine: EngineKind::Real,
+            scope: DiffScope::full_phase2(),
+            slugs: None,
+            source_type_filter: None,
+            all_diffs: false,
+            verify_sha256: false,
+        };
+        assert!(matches!(
+            batch.run(&cfg),
+            Err(OracleError::CorpusMissing { .. })
+        ));
+        assert!(batch.preferred_name.get().is_none());
+        cfg.oracle_dir = tmp.0.join("other");
+        assert!(matches!(batch.run(&cfg), Err(OracleError::InvalidData(_))));
     }
 
     #[test]

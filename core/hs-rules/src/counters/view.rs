@@ -11,7 +11,7 @@
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
-use hs_carddb::{Card, CardClass, CardIdx, CardSet, CardType, GameTag, MultiClassGroup};
+use hs_carddb::{CardClass, CardIdx, GameTag};
 use hs_model::{EntityCardRef, Side};
 
 use super::ids;
@@ -98,75 +98,10 @@ fn refs(cards: impl IntoIterator<Item = CardIdx>) -> Vec<EntityCardRef> {
 static PROTOSS_CARDS: LazyLock<Vec<CardIdx>> = LazyLock::new(|| {
     hs_carddb::db()
         .iter()
-        .filter(|c| c.faction() == Some(GameTag::Protoss) && listed_collectible(c))
+        .filter(|c| c.faction() == Some(GameTag::Protoss) && crate::listed_collectible(c))
         .map(|c| c.idx())
         .collect()
 });
-
-/// `Cards.collectible()`（`Cards.swift:130-136`）。
-fn listed_collectible(c: &Card) -> bool {
-    let hidden = match c.card_type() {
-        CardType::HeroPower => true,
-        CardType::Hero => matches!(c.set(), Some(CardSet::Expert1 | CardSet::HeroSkins)),
-        _ => false,
-    };
-    (c.collectible() && !hidden) || c.set() == Some(CardSet::WildEvent)
-}
-
-/// 双职业组（`Card.swift:219-244`）。
-pub(crate) fn group_has_class(group: MultiClassGroup, class: CardClass) -> bool {
-    use CardClass as K;
-    use MultiClassGroup as G;
-    let classes: &[CardClass] = match group {
-        G::GrimyGoons => &[K::Hunter, K::Paladin, K::Warrior],
-        G::JadeLotus => &[K::Druid, K::Rogue, K::Shaman],
-        G::Kabal => &[K::Mage, K::Priest, K::Warlock],
-        G::PaladinPriest => &[K::Paladin, K::Priest],
-        G::PriestWarlock => &[K::Priest, K::Warlock],
-        G::WarlockDemonhunter => &[K::Warlock, K::Demonhunter],
-        G::HunterDemonhunter => &[K::Hunter, K::Demonhunter],
-        G::DruidHunter => &[K::Druid, K::Hunter],
-        G::DruidShaman => &[K::Druid, K::Shaman],
-        G::MageShaman => &[K::Mage, K::Shaman],
-        G::MageRogue => &[K::Mage, K::Rogue],
-        G::RogueWarrior => &[K::Rogue, K::Warrior],
-        G::PaladinWarrior => &[K::Paladin, K::Warrior],
-        G::MageHunter => &[K::Mage, K::Hunter],
-        G::HunterDeathknight => &[K::Hunter, K::Deathknight],
-        G::DeathknightPaladin => &[K::Deathknight, K::Paladin],
-        G::PaladinShaman => &[K::Paladin, K::Shaman],
-        G::ShamanWarrior => &[K::Shaman, K::Warrior],
-        G::WarriorDemonhunter => &[K::Warrior, K::Demonhunter],
-        G::DemonhunterRogue => &[K::Demonhunter, K::Rogue],
-        G::RoguePriest => &[K::Rogue, K::Priest],
-        G::PriestDruid => &[K::Priest, K::Druid],
-        G::DruidWarlock => &[K::Druid, K::Warlock],
-        G::WarlockMage => &[K::Warlock, K::Mage],
-        _ => &[],
-    };
-    classes.contains(&class)
-}
-
-/// 游客能带走这张胜地历险记的牌的职业（`Card.swift:259-270`、`:337-351`）。
-fn tourist_visit_class(c: &Card) -> Option<CardClass> {
-    use CardClass as K;
-    if c.tourist() > 0 || c.set() != Some(CardSet::IslandVacation) {
-        return None;
-    }
-    Some(match c.class() {
-        K::Rogue => K::Paladin,
-        K::Warlock => K::Rogue,
-        K::Deathknight => K::Warlock,
-        K::Shaman => K::Deathknight,
-        K::Demonhunter => K::Shaman,
-        K::Priest => K::Demonhunter,
-        K::Hunter => K::Priest,
-        K::Warrior => K::Hunter,
-        K::Druid => K::Warrior,
-        K::Mage => K::Druid,
-        _ => return None,
-    })
-}
 
 impl ViewInput<'_> {
     fn is_legal(&self, card: CardIdx) -> bool {
@@ -188,11 +123,7 @@ impl ViewInput<'_> {
             if !self.is_legal(idx) || hidden_from_by_card_id(idx) {
                 return false;
             }
-            let c = hs_carddb::db().card(idx);
-            c.class() == class
-                || group_has_class(c.multi_class_group(), class)
-                || tourist_visit_class(&c) == Some(class)
-                || (!ignore_neutral && c.class() == CardClass::Neutral)
+            crate::matches_player_class(idx, class, ignore_neutral)
         })
     }
 

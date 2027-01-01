@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::OracleError;
 use crate::counters::{COUNTERS_PANEL, OracleCounters};
+use crate::highlights::OracleHighlight;
 use crate::secrets::{OracleSecrets, SECRETS_PANEL};
 
 /// 状态快照采样点种类（与 `GoldenOracleExportTests.swift` `runPass` 完全对应）。
@@ -424,7 +425,7 @@ pub struct OracleOpponentHandCard {
 /// 已摘除的阶段 3 投影的值（`--unexclude` / `--stage 3-full` / `PHASE3_UNEXCLUDED`）。
 ///
 /// 按 `PHASE2_EXCLUDED` 表内顺序存 `(投影路径, JSON 值)`；未摘除的投影不出现。
-/// 默认口径下为空，Oracle 解析走原来的 `IgnoredAny` 快路径、零额外分配。
+/// 未选择面板时为空，Oracle 解析走 `IgnoredAny` 快路径、零额外分配。
 /// 引擎投影里缺某一项即视为「尚未实现」，对账时按 `null` 报 Diff。
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Stage3Panels(pub Vec<(&'static str, PanelValue)>);
@@ -438,6 +439,8 @@ pub enum PanelValue {
     Counters(OracleCounters),
     /// `secrets`（强类型，免得为它逐条再解析一遍）。
     Secrets(OracleSecrets),
+    /// 牌库协同高亮，保留源卡和各匹配项的顺序。
+    Highlights(Vec<OracleHighlight>),
 }
 
 impl PanelValue {
@@ -445,6 +448,9 @@ impl PanelValue {
     pub fn to_json(&self) -> Cow<'_, serde_json::Value> {
         match self {
             Self::Json(v) => Cow::Borrowed(v),
+            Self::Highlights(h) => {
+                Cow::Owned(serde_json::to_value(h).expect("高亮只含字符串和数组"))
+            }
             Self::Counters(c) => {
                 Cow::Owned(serde_json::to_value(c).unwrap_or(serde_json::Value::Null))
             }
@@ -600,13 +606,13 @@ pub enum OracleMetaRecord {
 
 /// 单层扁平反序列化载体：不缓冲、流式跳过阶段 3 大字段，且严格拒绝任何未建模字段。
 ///
-/// `C` / `S` 是 `counters` / `secrets` 的类型：没摘除时用 `IgnoredAny` 跳过，摘除后直接读成强类型。
+/// `C` / `S` / `H` 是 `counters` / `secrets` / `highlights` 的类型：没摘除时用 `IgnoredAny` 跳过，摘除后直接读成强类型。
 #[derive(Deserialize)]
 #[serde(
     deny_unknown_fields,
-    bound = "C: Deserialize<'de>, S: Deserialize<'de>"
+    bound = "C: Deserialize<'de>, S: Deserialize<'de>, H: Deserialize<'de>"
 )]
-struct RawRecord<C, S> {
+struct RawRecord<C, S, H> {
     kind: String,
     // header 字段
     #[serde(default)]
@@ -661,7 +667,7 @@ struct RawRecord<C, S> {
     play_line_no: Option<u32>,
     #[serde(default)]
     rewind_line_no: Option<u32>,
-    // 阶段 3 / 永久排除面板：显式流式跳过（零堆分配）
+    // 阶段 3 / 永久排除面板：未选中的项流式跳过
     #[serde(default, rename = "queued_action_count")]
     _queued_action_count: Option<IgnoredAny>,
     #[serde(default)]
@@ -670,8 +676,8 @@ struct RawRecord<C, S> {
     counters: Option<C>,
     #[serde(default, rename = "active_effects")]
     _active_effects: Option<IgnoredAny>,
-    #[serde(default, rename = "highlights")]
-    _highlights: Option<IgnoredAny>,
+    #[serde(default)]
+    highlights: Option<H>,
     #[serde(default, rename = "related_cards")]
     _related_cards: Option<IgnoredAny>,
 }
@@ -700,13 +706,11 @@ fn req<T>(v: Option<T>, kind: &str, field: &str, line_idx: usize) -> Result<T, O
     })
 }
 
-/// 只取阶段 3 投影的第二遍反序列化载体（其余字段一律忽略；`counters` 与 `secrets` 在首遍就读出来了）。
+/// 只取阶段 3 投影的第二遍反序列化载体（其余字段一律忽略；`counters`、`secrets` 和 `highlights` 在首遍就读出来了）。
 #[derive(Default, Deserialize)]
 struct RawStage3 {
     #[serde(default)]
     active_effects: Option<serde_json::Value>,
-    #[serde(default)]
-    highlights: Option<serde_json::Value>,
     #[serde(default)]
     related_cards: Option<serde_json::Value>,
     #[serde(default)]
@@ -723,7 +727,6 @@ impl RawStage3 {
     fn take(&mut self, panel: &str) -> Option<serde_json::Value> {
         match panel {
             "active_effects" => self.active_effects.take(),
-            "highlights" => self.highlights.take(),
             "related_cards" => self.related_cards.take(),
             "opponent_tracker.related_cards" => self
                 .opponent_tracker
@@ -742,7 +745,7 @@ pub fn parse_oracle_jsonl(bytes: &[u8], context: &str) -> Result<OracleGame, Ora
 /// 同 [`parse_oracle_jsonl`]，另把 `panels` 里列出的阶段 3 投影（已摘除项）留在
 /// [`OracleState::stage3`] 里供对账；`panels` 为空时与 [`parse_oracle_jsonl`] 完全相同。
 ///
-/// `counters` 与 `secrets` 在首遍解析里直接读出；其余已摘除项对状态记录逐条再解析一遍（只取这几个字段）。
+/// `counters`、`secrets` 和 `highlights` 在首遍解析里直接读出；其余已摘除项对状态记录逐条再解析一遍（只取这几个字段）。
 /// 某条状态记录缺这一项时记为 `null`。
 pub fn parse_oracle_jsonl_with_panels(
     bytes: &[u8],
@@ -753,9 +756,10 @@ pub fn parse_oracle_jsonl_with_panels(
     let mut records = Vec::new();
     let want_counters = panels.contains(&COUNTERS_PANEL);
     let want_secrets = panels.contains(&SECRETS_PANEL);
+    let want_highlights = panels.contains(&"highlights");
     let want_extra = panels
         .iter()
-        .any(|&p| p != COUNTERS_PANEL && p != SECRETS_PANEL);
+        .any(|&p| !matches!(p, COUNTERS_PANEL | SECRETS_PANEL | "highlights"));
     for (idx, raw_line) in bytes.split(|&b| b == b'\n').enumerate() {
         let line_idx = idx + 1;
         let line = raw_line.strip_suffix(b"\r").unwrap_or(raw_line);
@@ -766,28 +770,32 @@ pub fn parse_oracle_jsonl_with_panels(
             context: format!("{context}:{line_idx}"),
             source,
         };
-        let typed = |c: Option<OracleCounters>, s: Option<OracleSecrets>| {
-            (c.map(PanelValue::Counters), s.map(PanelValue::Secrets))
-        };
-        // 没摘除的一项用 `IgnoredAny` 跳过，不分配
-        let (mut rec, (mut counters, mut secrets)) = match (want_counters, want_secrets) {
-            (true, true) => {
-                let (rec, c, s) = read_record(line, line_idx, json_error)?;
-                (rec, typed(c, s))
-            }
-            (true, false) => {
-                let (rec, c, _) = read_record::<_, IgnoredAny>(line, line_idx, json_error)?;
-                (rec, typed(c, None))
-            }
-            (false, true) => {
-                let (rec, _, s) = read_record::<IgnoredAny, _>(line, line_idx, json_error)?;
-                (rec, typed(None, s))
-            }
-            (false, false) => {
-                let (rec, ..) = read_record::<IgnoredAny, IgnoredAny>(line, line_idx, json_error)?;
-                (rec, (None, None))
-            }
-        };
+        // 各字段独立选择类型，未启用的字段直接跳过，不能要求其符合当前 schema。
+        macro_rules! read {
+            ($c:ty, $s:ty, $h:ty) => {{
+                let mut raw: RawRecord<$c, $s, $h> =
+                    serde_json::from_slice(line).map_err(json_error)?;
+                let panels = (
+                    raw.counters.take().and_then(TypedPanel::project),
+                    raw.secrets.take().and_then(TypedPanel::project),
+                    raw.highlights.take().and_then(TypedPanel::project),
+                );
+                (convert_raw(raw, line_idx)?, panels)
+            }};
+        }
+        type Skip = IgnoredAny;
+        type Highlights = Vec<OracleHighlight>;
+        let (mut rec, (mut counters, mut secrets, mut highlights)) =
+            match (want_counters, want_secrets, want_highlights) {
+                (true, true, true) => read!(OracleCounters, OracleSecrets, Highlights),
+                (true, true, false) => read!(OracleCounters, OracleSecrets, Skip),
+                (true, false, true) => read!(OracleCounters, Skip, Highlights),
+                (true, false, false) => read!(OracleCounters, Skip, Skip),
+                (false, true, true) => read!(Skip, OracleSecrets, Highlights),
+                (false, true, false) => read!(Skip, OracleSecrets, Skip),
+                (false, false, true) => read!(Skip, Skip, Highlights),
+                (false, false, false) => read!(Skip, Skip, Skip),
+            };
         if let OracleRecord::State { state, .. } = &mut rec
             && !panels.is_empty()
         {
@@ -803,6 +811,7 @@ pub fn parse_oracle_jsonl_with_panels(
                         let v = match p {
                             COUNTERS_PANEL => counters.take(),
                             SECRETS_PANEL => secrets.take(),
+                            "highlights" => highlights.take(),
                             _ => extra.take(p).map(PanelValue::Json),
                         };
                         (p, v.unwrap_or(PanelValue::Json(serde_json::Value::Null)))
@@ -834,18 +843,34 @@ pub fn parse_oracle_jsonl_with_panels(
     Ok(OracleGame { header, records })
 }
 
-/// 解析一行：记录本体，加上首遍就读出来的两项投影。
-fn read_record<'a, C: Deserialize<'a>, S: Deserialize<'a>>(
-    line: &'a [u8],
-    line_idx: usize,
-    json_error: impl FnOnce(serde_json::Error) -> OracleError,
-) -> Result<(OracleRecord, Option<C>, Option<S>), OracleError> {
-    let mut raw: RawRecord<C, S> = serde_json::from_slice(line).map_err(json_error)?;
-    let (counters, secrets) = (raw.counters.take(), raw.secrets.take());
-    Ok((convert_raw(raw, line_idx)?, counters, secrets))
+trait TypedPanel {
+    fn project(self) -> Option<PanelValue>;
+}
+impl TypedPanel for OracleCounters {
+    fn project(self) -> Option<PanelValue> {
+        Some(PanelValue::Counters(self))
+    }
+}
+impl TypedPanel for OracleSecrets {
+    fn project(self) -> Option<PanelValue> {
+        Some(PanelValue::Secrets(self))
+    }
+}
+impl TypedPanel for Vec<OracleHighlight> {
+    fn project(self) -> Option<PanelValue> {
+        Some(PanelValue::Highlights(self))
+    }
+}
+impl TypedPanel for IgnoredAny {
+    fn project(self) -> Option<PanelValue> {
+        None
+    }
 }
 
-fn convert_raw<C, S>(raw: RawRecord<C, S>, line_idx: usize) -> Result<OracleRecord, OracleError> {
+fn convert_raw<C, S, H>(
+    raw: RawRecord<C, S, H>,
+    line_idx: usize,
+) -> Result<OracleRecord, OracleError> {
     let k = raw.kind.as_str();
     match k {
         "header" => Ok(OracleRecord::Header(OracleHeader {
@@ -1213,6 +1238,39 @@ mod tests {
         // 没见过的计数器、多出来的字段都不能悄悄放过。
         assert!(with(&json.replace("FatigueCounter", "BogusCounter")).is_err());
         assert!(with(&json.replace("\"visible\"", "\"x\":1,\"visible\"")).is_err());
+    }
+
+    #[test]
+    fn typed_panels_are_selected_independently() {
+        let panels = ["secrets", "counters", "highlights"];
+        let valid = SAMPLE_JSONL
+            .replace(
+                r#""source_card_id":"A""#,
+                r#""source_card_id":"A","matches":[]"#,
+            )
+            .replace(
+                r#"{"player":[{"id":"X"}]}"#,
+                r#"{"player":[],"opponent":[]}"#,
+            );
+        for mask in 0..8 {
+            let chosen: Vec<_> = panels
+                .iter()
+                .enumerate()
+                .filter(|(n, _)| mask & (1 << n) != 0)
+                .map(|(_, p)| *p)
+                .collect();
+            let game = parse_oracle_jsonl_with_panels(valid.as_bytes(), "t", &chosen).unwrap();
+            let OracleRecord::State { state, .. } = &game.records[0] else {
+                unreachable!()
+            };
+            for name in panels {
+                assert_eq!(state.stage3.get(name).is_some(), chosen.contains(&name));
+            }
+            assert_eq!(
+                parse_oracle_jsonl_with_panels(SAMPLE_JSONL.as_bytes(), "t", &chosen).is_ok(),
+                mask & 6 == 0
+            );
+        }
     }
 
     #[test]

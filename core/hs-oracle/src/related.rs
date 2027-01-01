@@ -157,7 +157,10 @@ fn entry_json(e: &RelatedEntry) -> (Value, (String, String, String)) {
     m.insert("pool_stats".into(), pool_stats_json(e.pool_stats.as_ref()));
     // 关键词百分比依赖 HSReplay 数据，离线恒为 null；大卡池提示只有统计卡才有。
     m.insert("summary".into(), Value::Null);
-    m.insert("has_large_pool".into(), false.into());
+    m.insert(
+        "has_large_pool".into(),
+        (e.pool_stats.as_ref().is_some_and(|v| v.is_large())).into(),
+    );
     (
         Value::Object(m),
         (side_name(e.side).to_owned(), card_id, effect_card_id),
@@ -174,8 +177,18 @@ fn bars_json(bars: &[hs_rules::pool_stats::StatBar]) -> Value {
         .collect()
 }
 
-fn pool_stats_json(s: Option<&hs_rules::pool_stats::PoolStats>) -> Value {
-    let Some(s) = s else { return Value::Null };
+fn pool_stats_json(s: Option<&hs_rules::related::PoolSummary>) -> Value {
+    use hs_rules::related::PoolSummary;
+    let s = match s {
+        None => return Value::Null,
+        Some(PoolSummary::Cards { stats, .. }) => stats,
+        Some(PoolSummary::NoTargets { has_minions, .. }) => {
+            let body = has_minions.then_some("—");
+            let bars = has_minions.then_some(Vec::<Value>::new());
+            return serde_json::json!({"median_cost_x10":"—","median_attack_x10":body,"median_health_x10":body,
+                "cost_bars":[],"attack_bars":bars,"health_bars":bars});
+        }
+    };
     serde_json::json!({
         "median_cost_x10": s.median_cost_x10,
         "median_attack_x10": s.median_attack_x10,

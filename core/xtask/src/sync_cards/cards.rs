@@ -11,7 +11,7 @@ use super::swift::SwiftEnums;
 use super::xml::{RawEntity, RawTag};
 
 /// 一张进入卡库的卡（旧版 `Card` 中构筑侧用得到的字段）。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub(crate) struct Card {
     pub(crate) card_id: String,
     pub(crate) dbf_id: i32,

@@ -695,6 +695,40 @@ mod tests {
         assert!(diffs.is_empty());
     }
 
+    #[test]
+    fn default_scope_reports_changed_highlight_color() {
+        use crate::record::Stage3Panels;
+        let make = |color: &str| OracleState {
+            stage3: Stage3Panels(vec![(
+                "highlights",
+                PanelValue::Highlights(
+                    serde_json::from_value(serde_json::json!([{
+                        "source_card_id":"DMF_515", "matches":[{"card_id":"CS2_231","color":color}]
+                    }]))
+                    .unwrap(),
+                ),
+            )]),
+            ..OracleState::default()
+        };
+        let mut diffs = vec![];
+        let loc = DiffLocation {
+            segment: 0,
+            kind: "block_end",
+            source_file: "Power.log",
+            line_no: 7,
+        };
+        compare_state(
+            &make("ORANGE"),
+            &make("TEAL"),
+            &DiffScope::full_phase2(),
+            loc,
+            true,
+            &mut diffs,
+        );
+        assert_eq!(diffs.len(), 1);
+        assert_eq!(diffs[0].field_path, "highlights[0].matches[0].color");
+    }
+
     /// T3-03 C3：默认口径下，计数器投影缺失、任一字段不同都必须报出来。
     #[test]
     fn counters_diffs_are_reported_in_the_default_scope() {

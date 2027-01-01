@@ -30,7 +30,7 @@ oracle-diff — Golden Oracle 全量对账工具
                                   指定口径预设（默认 2-full；3-full = 2-full 再摘除 6 项阶段 3
                                   投影、只剩 queued_action_count，阶段 3 收尾前必有 Diff，不进门禁）
   --unexclude <field>             临时摘除一项阶段 3 投影纳入对账（可重复）：secrets、counters（2-full 都已含）、
-                                  active_effects、highlights、related_cards、
+                                  active_effects、highlights（2-full 已含）、related_cards、
                                   opponent_tracker.related_cards；queued_action_count 不能摘除
   --related-layer <L1|L2|L3>      摘除 related_cards 与 opponent_tracker.related_cards，且只比源卡在
                                   rules/inventory.toml 里属于该层的条目（T3-02 临时口径，T3-06 删除）
@@ -377,12 +377,15 @@ mod tests {
 
     #[test]
     fn stage3_switches() {
-        // 默认口径只带已正式摘除的 counters（T3-03）与 secrets（T3-04）。
+        // 默认口径只带已正式摘除的 counters（T3-03）与 secrets（T3-04）和 highlights（T3-05）。
         let ParseOutcome::Run(cfg) = parse_args(&args(&[])).unwrap() else {
             panic!("expected Run");
         };
         assert!(cfg.scope.unexcluded.is_empty());
-        assert_eq!(cfg.scope.unexcluded_panels(), vec!["secrets", "counters"]);
+        assert_eq!(
+            cfg.scope.unexcluded_panels(),
+            vec!["secrets", "counters", "highlights"]
+        );
 
         // --unexclude 可重复、两种写法都认。
         let ParseOutcome::Run(cfg) = parse_args(&args(&[
@@ -441,6 +444,7 @@ mod tests {
                 vec![
                     "secrets",
                     "counters",
+                    "highlights",
                     "related_cards",
                     "opponent_tracker.related_cards"
                 ]

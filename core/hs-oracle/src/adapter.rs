@@ -34,7 +34,7 @@ use crate::structure::{BoundDeck, MatchInfo};
 pub struct EngineAdapter {
     engine: Engine,
     player_deck: Option<OraclePlainDeck>,
-    /// 要投影的阶段 3 投影（已摘除项；默认口径为空，一项都不算）。
+    /// 要投影的阶段 3 投影（已摘除项；new() 不投影，for_scope 按口径选择）。
     stage3: Vec<&'static str>,
     /// `--related-layer` 的按层过滤（两边同口径过滤）。
     related_layer: Option<RelatedLayer>,
@@ -71,7 +71,7 @@ impl EngineAdapter {
     /// 阶段 3 投影：只算本口径摘除了的项；还没实现的项不出现（对账时按 `null` 报「尚未实现」）。
     ///
     /// T3-02 起有 `related_cards`（L1 静态卡池）与 `opponent_tracker.related_cards`（L1 没有
-    /// 「对手可能持有」的卡，恒为空数组）；T3-03 起有 `counters`，T3-04 起有 `secrets`。
+    /// 「对手可能持有」的卡，恒为空数组）；T3-03 起有 `counters`，T3-04 起有 `secrets`，T3-05 起有 `highlights`。
     fn project_stage3(
         &self,
         st: &GameState,
@@ -79,6 +79,7 @@ impl EngineAdapter {
         opponent: &OpponentTrackerView,
     ) -> crate::record::Stage3Panels {
         let mut out = Vec::new();
+        let related = std::cell::LazyCell::new(|| related_cards(st, player, opponent));
         for &panel in &self.stage3 {
             let mut value = match panel {
                 // 导出时没有网络，没有合法卡表
@@ -92,10 +93,19 @@ impl EngineAdapter {
                     out.push((panel, PanelValue::Secrets(projected)));
                     continue;
                 }
-                "related_cards" => {
-                    crate::related::project_related_cards(&related_cards(st, player, opponent))
+                "highlights" => {
+                    out.push((
+                        panel,
+                        PanelValue::Highlights(crate::highlights::project_highlights(st, player)),
+                    ));
+                    continue;
                 }
-                "opponent_tracker.related_cards" => serde_json::Value::Array(Vec::new()),
+                "related_cards" => crate::related::project_related_cards(&related),
+                "opponent_tracker.related_cards" => {
+                    let mut rows = project_rows(&related.opponent_possible);
+                    rows.sort_by(|a, b| a.card_id.cmp(&b.card_id));
+                    serde_json::to_value(rows).expect("可能持有行可序列化")
+                }
                 _ => continue,
             };
             if let Some(layer) = &self.related_layer {

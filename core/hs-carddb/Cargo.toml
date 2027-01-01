@@ -11,5 +11,9 @@ hs-carddb-data.workspace = true
 name = "lookup"
 harness = false
 
+[lib]
+# 当前没有可执行的文档示例。新增示例时重新启用。
+doctest = false
+
 [lints]
 workspace = true

@@ -22,6 +22,6 @@ pub use counters::{counter_input, counters};
 pub use opponent_hand::{OpponentHandCard, opponent_hand};
 pub use opponent_tracker::opponent_tracker;
 pub use player_tracker::player_tracker;
-pub use related::related_cards;
+pub use related::{related_cards, related_cards_with_legal};
 pub use secrets::secret_list;
 pub use session::session;

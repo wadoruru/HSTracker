@@ -1,0 +1,1903 @@
+# 高亮条件依次对应青、橙、绿，首个命中生效。&（且）优先于 |（或）。
+
+[[highlight]]
+sources = ["ETC_376"]
+conditions = ["cost>=6"]
+
+[[highlight]]
+sources = ["CORE_REV_946", "EDR_256", "REV_946", "TLC_513hp", "TTN_712"]
+conditions = ["created"]
+
+[[highlight]]
+sources = ["JAIL_380"]
+conditions = ["created&type:spell"]
+
+[[highlight]]
+sources = ["SC_750"]
+conditions = ["faction:protoss"]
+
+[[highlight]]
+sources = ["SC_410"]
+conditions = ["faction:terran"]
+
+[[highlight]]
+sources = ["SC_015"]
+conditions = ["faction:zerg"]
+
+[[highlight]]
+sources = ["GDB_728"]
+conditions = ["id:BT_025|id:GDB_137|id:GDB_138|id:BT_011|id:GDB_139|id:YOP_011|id:BT_024"]
+
+[[highlight]]
+sources = ["GDB_117"]
+conditions = ["id:GDB_471t|id:GDB_471t2|id:GDB_471t3|id:GDB_471t4|id:GDB_471t5|id:GDB_471t6|id:GDB_471t7|id:GDB_471t8"]
+
+[[highlight]]
+sources = ["TIME_005t1", "TIME_005t3"]
+conditions = ["id:TIME_005|id:TIME_005t1|id:TIME_005t2|id:TIME_005t3|id:TIME_005t4|id:TIME_005t5|id:TIME_005t6|id:TIME_005t7|id:TIME_005t8|id:TIME_005t9"]
+
+[[highlight]]
+sources = ["TIME_020t1"]
+conditions = ["id:TIME_020t2|id:TIME_020t3|id:TIME_020t4|id:TIME_020t5"]
+
+[[highlight]]
+sources = ["TIME_028", "TIME_029"]
+conditions = ["id:TIME_025t"]
+
+[[highlight]]
+sources = ["TIME_209"]
+conditions = ["id:TIME_209t"]
+
+[[highlight]]
+sources = ["TIME_619"]
+conditions = ["id:TIME_619t"]
+
+[[highlight]]
+sources = ["VAC_917"]
+conditions = ["max:all", "min:all"]
+
+[[highlight]]
+sources = ["CORE_EDR_003"]
+# FalricCorePlaceholder 检查 tag4058 > 0；旧卡库只初始化为 0、复制，从未填值。
+conditions = ["never"]
+
+[[highlight]]
+sources = ["BE_703"]
+conditions = ["old_god"]
+
+[[highlight]]
+sources = ["BE_801"]
+conditions = ["other&type:spell&school:nature", "other&type:spell"]
+
+[[highlight]]
+sources = ["TTN_800"]
+conditions = ["overload>0"]
+
+[[highlight]]
+sources = ["TIME_103"]
+conditions = ["played"]
+
+[[highlight]]
+sources = ["BAR_037", "BAR_038", "BAR_536", "BAR_536t", "BAR_536t2", "CS3_015", "DINO_131", "EDR_226", "ETC_375", "ETC_840", "LEG_CS3_015", "NX2_015", "TOY_351", "TOY_351t", "WW_351", "WW_807"]
+conditions = ["race:beast"]
+
+[[highlight]]
+sources = ["WON_028"]
+conditions = ["race:beast&cost<=3"]
+
+[[highlight]]
+sources = ["ONY_009", "SCH_610"]
+conditions = ["race:beast&cost<=5"]
+
+[[highlight]]
+sources = ["CORE_KAR_061", "KAR_061"]
+conditions = ["race:beast", "race:dragon", "race:murloc"]
+
+[[highlight]]
+sources = ["CORE_TRL_339", "TRL_339"]
+conditions = ["race:beast", "type:minion"]
+
+[[highlight]]
+sources = ["TOY_352"]
+conditions = ["race:beast", "type:minion", "type:spell"]
+
+[[highlight]]
+sources = ["CORE_SCH_181", "ETC_082", "JAIL_906", "SCH_181", "TOY_524", "TOY_641", "TOY_884"]
+conditions = ["race:demon"]
+
+[[highlight]]
+sources = ["GDB_463"]
+conditions = ["race:draenei"]
+
+[[highlight]]
+sources = ["CORE_DMF_194", "DMF_194", "EDR_572", "EDR_844", "WW_816"]
+conditions = ["race:dragon"]
+
+[[highlight]]
+sources = ["TOY_387"]
+conditions = ["race:dragon&max:dragon", "race:dragon&min:dragon"]
+
+[[highlight]]
+sources = ["DEEP_036", "GDB_304", "WW_429"]
+conditions = ["race:elemental"]
+
+[[highlight]]
+sources = ["WW_440"]
+conditions = ["race:elemental&race:beast", "race:elemental", "race:beast"]
+
+[[highlight]]
+sources = ["TSC_055", "TTN_723", "TTN_728", "WON_139"]
+conditions = ["race:mech"]
+
+[[highlight]]
+sources = ["BAR_043", "CFM_344", "CORE_CFM_344", "CORE_ICC_089", "ICC_089"]
+conditions = ["race:murloc"]
+
+[[highlight]]
+sources = ["TSC_826"]
+conditions = ["race:naga"]
+
+[[highlight]]
+sources = ["WW_402"]
+conditions = ["race:naga", "type:spell"]
+
+[[highlight]]
+sources = ["EDR_873"]
+conditions = ["neutral"]
+
+[[highlight]]
+sources = ["NEW1_016", "VAN_NEW1_016"]
+conditions = ["race:pirate"]
+
+[[highlight]]
+sources = ["TOY_510", "TSC_085"]
+conditions = ["race:pirate", "type:minion"]
+
+[[highlight]]
+sources = ["CORE_TRL_124", "TRL_124"]
+conditions = ["race:pirate", "type:weapon"]
+
+[[highlight]]
+sources = ["END_003"]
+conditions = ["race:undead"]
+
+[[highlight]]
+sources = ["TIME_875t1"]
+conditions = ["rarity:legendary|rarity:invalid&tag:ELITE"]
+
+[[highlight]]
+sources = ["WW_425"]
+conditions = ["school:arcane"]
+
+[[highlight]]
+sources = ["SW_043"]
+conditions = ["school:fel"]
+
+[[highlight]]
+sources = ["FIR_929", "TLC_223"]
+conditions = ["school:fire"]
+
+[[highlight]]
+sources = ["TTN_468"]
+conditions = ["school:fire", "type:spell"]
+
+[[highlight]]
+sources = ["GDB_302"]
+conditions = ["school:fire|race:elemental"]
+
+[[highlight]]
+sources = ["AV_101", "RLK_511", "RLK_Prologue_RLK_511", "TOY_376"]
+conditions = ["school:frost"]
+
+[[highlight]]
+sources = ["WC_805"]
+conditions = ["school:frost&type:spell"]
+
+[[highlight]]
+sources = ["TTN_735"]
+conditions = ["school:frost", "type:spell"]
+
+[[highlight]]
+sources = ["BAR_873", "WW_344"]
+conditions = ["school:holy"]
+
+[[highlight]]
+sources = ["AV_328", "CORE_AV_328"]
+conditions = ["school:holy", "school:shadow"]
+
+[[highlight]]
+sources = ["CORE_REV_318", "EDR_271", "REV_318"]
+conditions = ["school:nature"]
+
+[[highlight]]
+sources = ["GVG_015", "SW_444", "TOY_916", "WON_095"]
+conditions = ["school:shadow"]
+
+[[highlight]]
+sources = ["WORK_013"]
+conditions = ["tag:BATTLECRY"]
+
+[[highlight]]
+sources = ["CORE_OG_044", "OG_044", "TTN_951"]
+conditions = ["tag:CHOOSE_ONE"]
+
+[[highlight]]
+sources = ["TLC_432"]
+conditions = ["tag:DEATHRATTLE&cost<=3&type:minion"]
+
+[[highlight]]
+sources = ["SW_405"]
+conditions = ["tag:DEATHRATTLE&cost<=4"]
+
+[[highlight]]
+sources = ["BAR_329"]
+conditions = ["tag:DEATHRATTLE&cost<=5"]
+
+[[highlight]]
+sources = ["BAR_328"]
+conditions = ["tag:DEATHRATTLE&type:minion"]
+
+[[highlight]]
+sources = ["RLK_217"]
+conditions = ["tag:DEATHRATTLE&type:minion&other"]
+
+[[highlight]]
+sources = ["TOY_812"]
+conditions = ["tag:DIVINE_SHIELD", "tag:RUSH", "tag:TAUNT"]
+
+[[highlight]]
+sources = ["TLC_102"]
+conditions = ["tag:KINDRED", "kindred_target"]
+
+[[highlight]]
+sources = ["SCH_422", "WW_408"]
+conditions = ["tag:OUTCAST"]
+
+[[highlight]]
+sources = ["WON_090"]
+# PebblyPage 按机制名判断，与 Golganneth 的 overload 数值不同。
+conditions = ["tag:OVERLOAD"]
+
+[[highlight]]
+sources = ["TIME_009", "TOY_809"]
+conditions = ["tag:PALADIN_AURA"]
+
+[[highlight]]
+sources = ["TOY_882"]
+conditions = ["tag:PALADIN_AURA", "tag:DIVINE_SHIELD"]
+
+[[highlight]]
+sources = ["CORE_GIL_580", "ETC_200", "GIL_580", "TOY_517"]
+conditions = ["tag:RUSH"]
+
+[[highlight]]
+sources = ["AV_224", "BAR_875", "CORE_UNG_020", "DRG_252", "JAM_001", "UNG_020"]
+conditions = ["tag:SECRET"]
+
+[[highlight]]
+sources = ["RLK_601", "WON_345"]
+conditions = ["tag:TAUNT"]
+
+[[highlight]]
+sources = ["VAC_518"]
+conditions = ["tag:TAUNT&other"]
+
+[[highlight]]
+sources = ["TIME_032"]
+conditions = ["top2", "bottom2"]
+
+[[highlight]]
+sources = ["BAR_876", "BE_208", "BE_EVENT_100", "CATA_820", "CATA_820t", "CORE_LOOT_211", "DEEP_026", "DMF_054", "DMF_054t", "DMF_069", "EDR_856", "ETC_085t4", "ETC_364", "ETC_417", "FIR_941", "GDB_137", "JAM_036", "LOOT_211", "RLK_553", "SCH_533", "SW_315", "TIME_003", "TIME_037", "TIME_446", "TIME_448", "TIME_449", "TIME_750", "TIME_870", "TOY_388", "TOY_703", "TTN_430", "TTN_487", "TTN_858", "VAC_408", "VAC_926", "WC_016", "WORK_050", "WW_811"]
+conditions = ["type:minion"]
+
+[[highlight]]
+sources = ["DINO_411"]
+conditions = ["type:minion&attack=0"]
+
+[[highlight]]
+sources = ["BE_790"]
+conditions = ["type:minion&attack=0", "type:minion&attack=1", "type:minion&attack=2"]
+
+[[highlight]]
+sources = ["TLC_231"]
+conditions = ["type:minion&attack>=5", "type:minion"]
+
+[[highlight]]
+sources = ["JAIL_327", "JAIL_516", "LOOT_093"]
+conditions = ["type:minion&cost<=2"]
+
+[[highlight]]
+sources = ["CORE_LOOT_309", "LOOT_309"]
+conditions = ["type:minion&cost<=4"]
+
+[[highlight]]
+sources = ["BAR_912", "ETC_318", "VAC_960"]
+conditions = ["type:minion&cost=1"]
+
+[[highlight]]
+sources = ["TLC_236"]
+conditions = ["type:minion&cost=1|type:minion&cost=4", "type:minion&cost=2", "type:minion&cost=3"]
+
+[[highlight]]
+sources = ["TOY_391"]
+conditions = ["type:minion&cost>=5"]
+
+[[highlight]]
+sources = ["EDR_485"]
+conditions = ["type:minion&cost>=7"]
+
+[[highlight]]
+sources = ["SC_761"]
+conditions = ["type:minion&faction:protoss"]
+
+[[highlight]]
+sources = ["CS3_024", "ETC_085t2"]
+conditions = ["type:minion&max:minion"]
+
+[[highlight]]
+sources = ["YOG_510"]
+conditions = ["type:minion&other"]
+
+[[highlight]]
+sources = ["TOY_507"]
+conditions = ["type:minion&tag:BATTLECRY"]
+
+[[highlight]]
+sources = ["BAR_330", "CORE_BAR_330", "TLC_810"]
+conditions = ["type:minion&tag:DEATHRATTLE"]
+
+[[highlight]]
+sources = ["TOY_605"]
+conditions = ["type:minion&tag:TAUNT"]
+
+[[highlight]]
+sources = ["TLC_222", "VAC_528"]
+conditions = ["type:minion&tribal"]
+
+[[highlight]]
+sources = ["EDR_843", "EDR_843t1"]
+conditions = ["type:minion", "type:spell"]
+
+[[highlight]]
+sources = ["AV_284", "BE_009t4", "BE_250", "BE_EVENT_101", "CS3_028", "CS3_034", "DED_516", "DRG_324", "ETC_205", "ETC_359", "GDB_310", "GDB_443", "GDB_852", "SCH_141", "TLC_226", "TOY_801", "TOY_801t", "UNG_029", "WORK_050t", "WW_327", "WW_384"]
+conditions = ["type:spell"]
+
+[[highlight]]
+sources = ["TLC_438"]
+conditions = ["type:spell&cost<=2"]
+
+[[highlight]]
+sources = ["NX2_014"]
+conditions = ["type:spell&cost=1"]
+
+[[highlight]]
+sources = ["BAR_551", "CORE_BAR_551"]
+conditions = ["type:spell&cost=1", "type:spell&cost=2", "type:spell&cost=3"]
+
+[[highlight]]
+sources = ["EDR_571", "TOY_504"]
+conditions = ["type:spell&cost>=5"]
+
+[[highlight]]
+sources = ["EDR_251"]
+conditions = ["type:spell&created", "type:spell&original"]
+
+[[highlight]]
+sources = ["BAR_042"]
+conditions = ["type:spell&max:spell"]
+
+[[highlight]]
+sources = ["AV_290", "GDB_451", "VAC_431"]
+conditions = ["type:spell&other"]
+
+[[highlight]]
+sources = ["DMF_515"]
+conditions = ["type:spell", "type:minion"]
+
+[[highlight]]
+sources = ["ETC_026", "MIS_105"]
+conditions = ["type:spell", "type:minion", "type:weapon"]
+
+[[highlight]]
+sources = ["CORE_ICC_281", "ETC_418", "ICC_281"]
+conditions = ["type:weapon"]
+
+[[highlight]]
+sources = ["VAC_924"]
+conditions = ["type:weapon", "race:pirate"]
+
+# 死亡记录按费用降序。all 保留重复，distinct 按 ID 保留首次，distinct_asc 去重后按费用升序。
+
+[[dead_minions]]
+sources = ["ETC_428", "MAW_011", "ICC_098", "JAIL_940", "SW_310", "AV_317", "DAL_377"]
+condition = "tag:DEATHRATTLE"
+mode = "distinct"
+
+[[dead_minions]]
+sources = ["GDB_468"]
+condition = "other&tag:DEATHRATTLE"
+mode = "distinct"
+
+[[dead_minions]]
+sources = ["MAW_012", "MAW_012t"]
+condition = "race:demon"
+mode = "distinct"
+
+[[dead_minions]]
+sources = ["EDR_892"]
+condition = "tag:DEATHRATTLE&cost>=5"
+mode = "distinct"
+
+[[dead_minions]]
+sources = ["EDR_891"]
+condition = "tag:DEATHRATTLE&cost<=4"
+mode = "distinct"
+
+[[dead_minions]]
+sources = ["ICC_835"]
+condition = "tag:TAUNT"
+mode = "all"
+
+[[dead_minions]]
+sources = ["RLK_652"]
+condition = "cost<=2"
+mode = "all"
+
+[[dead_minions]]
+sources = ["GIL_571", "ICC_825", "AV_333"]
+condition = "race:beast"
+mode = "distinct"
+
+[[dead_minions]]
+sources = ["SCH_514", "DMF_002", "LOOT_507", "LOOT_507t", "LOOT_507t2", "CORE_LOOT_507", "DAL_724", "TOY_383"]
+condition = "any"
+mode = "all"
+
+[[dead_minions]]
+sources = ["YOP_009"]
+condition = "attack>=1&attack<=3"
+mode = "all"
+
+[[dead_minions]]
+sources = ["DMF_084", "TRL_537", "OG_133", "SCH_162", "DED_512", "LOOT_187", "AV_207", "TLC_106"]
+condition = "tag:DEATHRATTLE"
+mode = "all"
+
+[[dead_minions]]
+sources = ["ETC_208"]
+condition = "race:beast&cost>=5"
+mode = "all"
+
+[[dead_minions]]
+sources = ["TIME_852t3"]
+condition = "race:dragon"
+mode = "all"
+
+[[dead_minions]]
+sources = ["BE_017t5", "BE_017"]
+condition = "type:minion&tag:DEATHRATTLE"
+mode = "distinct"
+
+[[dead_minions]]
+sources = ["ULD_727", "ICC_213", "KAR_204", "WON_057", "ULD_268", "BRM_017", "MAW_002"]
+condition = "any"
+mode = "distinct"
+
+[[dead_minions]]
+sources = ["WW_421"]
+condition = "id:WW_418|id:WW_419|id:WW_420|id:Core_CS2_200|id:CS2_200|id:VAN_CS2_200"
+mode = "all"
+
+[[dead_minions]]
+sources = ["LOE_026"]
+condition = "race:murloc"
+mode = "all"
+
+[[dead_minions]]
+sources = ["RLK_812", "TLC_818"]
+condition = "cost<=3"
+mode = "distinct"
+
+[[dead_minions]]
+sources = ["RLK_813", "RLK_531"]
+condition = "race:undead"
+mode = "distinct"
+
+[[dead_minions]]
+sources = ["DAL_721", "CORE_DAL_721"]
+condition = "other&race:undead"
+mode = "distinct"
+
+[[dead_minions]]
+sources = ["EDR_238"]
+condition = "cost>=8"
+mode = "distinct"
+
+[[dead_minions]]
+sources = ["ICC_831"]
+condition = "race:demon"
+mode = "all"
+
+[[dead_minions]]
+sources = ["REV_835", "REV_835t", "CORE_REV_835"]
+condition = "tag:IMP"
+mode = "all"
+
+[[dead_minions]]
+sources = ["TOY_607"]
+condition = "race:mech&cost>=5"
+mode = "all"
+
+[[dead_minions]]
+sources = ["EDR_455"]
+condition = "race:dragon"
+mode = "distinct"
+
+[[dead_minions]]
+# OverlordSaurfang 检查 FRENZY，旧卡库未导出此机制。
+sources = ["BAR_334"]
+condition = "never"
+mode = "all"
+
+[[dead_minions]]
+# HydrationStation 检查大小写不同的 Taunt，旧版机制名为 TAUNT。
+sources = ["VAC_948"]
+condition = "never"
+mode = "distinct"
+
+[[dead_minions]]
+sources = ["TTN_857"]
+condition = "own_class&attack>=2&attack<=4"
+mode = "distinct_asc"
+
+[[dead_minions]]
+sources = ["TTN_855t", "TTN_855"]
+condition = "own_class"
+mode = "distinct_asc"
+
+# 发现池先按系列、卡牌属性和职业筛选，再按牌组限制生成，按本地化名称去重。
+
+# conditions 分别筛选后按顺序拼接，再按费用稳定排序。单个条件中的 | 不改变同费牌顺序。
+
+[[discover]]
+sources = ["JAIL_201", "JAIL_875"]
+set = "legal"
+conditions = ["class:druid"]
+
+[[discover]]
+sources = ["CFM_852", "WON_332"]
+set = "legal"
+conditions = ["class:druid|class:rogue|class:shaman"]
+
+[[discover]]
+sources = ["AT_061", "CORE_AT_061", "WON_023"]
+set = "legal"
+conditions = ["class:hunter"]
+
+[[discover]]
+sources = ["CFM_321", "WON_331"]
+set = "legal"
+conditions = ["class:hunter|class:paladin|class:warrior"]
+
+[[discover]]
+sources = ["CFM_649", "WON_130"]
+set = "legal"
+conditions = ["class:mage|class:priest|class:warlock"]
+
+[[discover]]
+sources = ["AT_118", "CORE_REV_947", "DRG_231", "JAIL_328", "REV_947"]
+set = "legal"
+conditions = ["class:paladin"]
+
+[[discover]]
+sources = ["YOD_025"]
+set = "legal"
+conditions = ["class:warlock"]
+
+[[discover]]
+sources = ["CORE_WON_096", "LOE_023", "NX2_044", "WON_096", "WW_400t1"]
+set = "legal"
+conditions = ["cost=1&own_or_neutral"]
+
+[[discover]]
+sources = ["TOY_006", "WW_400t2"]
+set = "legal"
+conditions = ["cost=2&own_or_neutral"]
+
+[[discover]]
+sources = ["LOE_029", "WW_400t3"]
+set = "legal"
+conditions = ["cost=3&own_or_neutral"]
+
+[[discover]]
+sources = ["ULD_188", "WW_400t4"]
+set = "legal"
+conditions = ["cost=4&own_or_neutral"]
+
+[[discover]]
+sources = ["FIR_927", "WW_400t5"]
+set = "legal"
+conditions = ["cost=5&own_or_neutral"]
+
+[[discover]]
+sources = ["WW_400t6"]
+set = "legal"
+conditions = ["cost=6&own_or_neutral"]
+
+[[discover]]
+sources = ["AT_033", "BOT_087", "CFM_781", "CORE_CFM_781", "CORE_KAR_069", "CORE_OG_330", "EX1_182", "KAR_069", "MIS_708", "OG_330", "WON_071", "WW_364t"]
+set = "legal"
+conditions = ["other_class"]
+
+[[discover]]
+sources = ["EDR_273"]
+set = "legal"
+conditions = ["other_class&tag:CHOOSE_ONE"]
+
+[[discover]]
+sources = ["WW_411"]
+set = "legal"
+conditions = ["other_class&tag:QUICKDRAW"]
+
+[[discover]]
+sources = ["DRG_062"]
+set = "legal"
+conditions = ["own_class&!class:neutral"]
+
+[[discover]]
+sources = ["CORE_RLK_066", "RLK_066"]
+set = "legal"
+conditions = ["own_class&costBlood>0"]
+
+[[discover]]
+sources = ["BE_298"]
+set = "legal"
+conditions = ["own_class&costBlood>0|own_class&costFrost>0|own_class&costUnholy>0"]
+
+[[discover]]
+sources = ["RLK_025", "TLC_435"]
+set = "legal"
+conditions = ["own_class&costFrost>0"]
+
+[[discover]]
+sources = ["CORE_RLK_116", "PVPDR_Sai_T4", "RLK_116"]
+set = "legal"
+conditions = ["own_class&costUnholy>0"]
+
+[[discover]]
+sources = ["TOY_700t"]
+set = "legal"
+conditions = ["own_class&type:spell|own_or_neutral&type:minion"]
+
+[[discover]]
+sources = ["DAL_736", "TRL_096", "ULD_309", "UNG_922"]
+set = "legal"
+conditions = ["own_or_neutral"]
+
+[[discover]]
+sources = ["JAIL_861", "ONY_019", "ULD_136"]
+set = "legal"
+conditions = ["own_or_neutral&tag:CHOOSE_ONE"]
+
+[[discover]]
+sources = ["LOE_006", "OG_072", "WON_056"]
+set = "legal"
+conditions = ["own_or_neutral&tag:DEATHRATTLE"]
+
+[[discover]]
+sources = ["CORE_YOP_001", "YOP_001"]
+set = "legal"
+conditions = ["own_or_neutral&tag:OUTCAST"]
+
+[[discover]]
+sources = ["CFM_313"]
+set = "legal"
+conditions = ["own_or_neutral&tag:OVERLOAD"]
+
+[[discover]]
+sources = ["WW_416"]
+set = "legal"
+conditions = ["rarity:common&other_class|rarity:rare&other_class|rarity:epic&other_class"]
+
+[[discover]]
+sources = ["VAC_959t05t"]
+set = "legal"
+conditions = ["rarity:legendary"]
+
+[[discover]]
+sources = ["ETC_077", "ULD_231"]
+set = "legal"
+conditions = ["tag:COMBO"]
+
+[[discover]]
+sources = ["BOT_084"]
+set = "legal"
+conditions = ["tag:DEATHRATTLE"]
+
+[[discover]]
+sources = ["BE_264", "NX2_025", "RLK_210", "RLK_215", "THD_006hp"]
+set = "legal"
+conditions = ["tag:OUTCAST"]
+
+[[discover]]
+sources = ["YOG_524"]
+set = "legal"
+conditions = ["tag:OVERLOAD"]
+
+[[discover]]
+sources = ["WW_379"]
+set = "legal"
+conditions = ["tag:QUICKDRAW"]
+
+[[discover]]
+sources = ["END_036", "TIME_035"]
+set = "legal"
+conditions = ["tag:REWIND&card_non_neutral"]
+
+[[discover]]
+sources = ["VAC_438", "VAC_506"]
+set = "legal"
+conditions = ["type:location"]
+
+[[discover]]
+sources = ["AT_044", "BOT_101", "GVG_003", "OG_123", "TIME_000", "ULDA_804t"]
+set = "legal"
+conditions = ["type:minion"]
+
+[[discover]]
+sources = ["UNG_078"]
+set = "legal"
+conditions = ["type:minion&attack>=5"]
+
+[[discover]]
+sources = ["DAL_352"]
+set = "legal"
+conditions = ["type:minion&class:druid"]
+
+[[discover]]
+sources = ["ULD_429"]
+set = "legal"
+conditions = ["type:minion&class:hunter&race:beast", "type:spell&class:hunter&tag:SECRET", "type:weapon&class:hunter"]
+
+[[discover]]
+sources = ["BT_021", "DAL_163", "ULD_329"]
+set = "legal"
+conditions = ["type:minion&class:mage"]
+
+[[discover]]
+sources = ["OG_311", "WON_333"]
+set = "legal"
+conditions = ["type:minion&class:paladin"]
+
+[[discover]]
+sources = ["JAIL_987"]
+set = "legal"
+conditions = ["type:minion&class:shaman"]
+
+[[discover]]
+sources = ["FIR_939"]
+set = "legal"
+conditions = ["type:minion&class:warrior"]
+
+[[discover]]
+sources = ["CORE_CS3_009", "CS3_009"]
+set = "legal"
+conditions = ["type:minion&class:warrior", "type:spell&class:warrior", "type:weapon&class:warrior"]
+
+[[discover]]
+sources = ["WW_812"]
+set = "legal"
+conditions = ["type:minion&cost<=3&race:beast"]
+
+[[discover]]
+sources = ["CATA_556"]
+set = "legal"
+conditions = ["type:minion&cost<=3&race:dragon"]
+
+[[discover]]
+sources = ["TSC_645"]
+set = "legal"
+conditions = ["type:minion&cost<=3&race:mech"]
+
+[[discover]]
+sources = ["DEEP_005"]
+set = "legal"
+conditions = ["type:minion&cost<=3&tag:DEATHRATTLE"]
+
+[[discover]]
+sources = ["WORK_001"]
+set = "legal"
+conditions = ["type:minion&cost<=5&own_or_neutral"]
+
+[[discover]]
+sources = ["BE_265", "BE_749", "BRM_026", "CATA_499", "CORE_KAR_073", "CORE_LOE_050", "DRG_064", "GDB_864", "GIL_212", "KAR_073", "LOE_050", "LOOT_154", "LOOT_394", "MIS_314", "SCH_247", "TIME_872", "ULD_282", "WON_143"]
+set = "legal"
+conditions = ["type:minion&cost=1"]
+
+[[discover]]
+sources = ["DINO_434"]
+set = "legal"
+conditions = ["type:minion&cost=1", "type:spell&cost=1"]
+
+[[discover]]
+sources = ["ETC_506t", "TLC_449"]
+set = "legal"
+conditions = ["type:minion&cost=1&own_or_neutral"]
+
+[[discover]]
+sources = ["TOY_830"]
+set = "legal"
+conditions = ["type:minion&cost=1&own_or_neutral|type:minion&cost=3&own_or_neutral|type:minion&cost=5&own_or_neutral"]
+
+[[discover]]
+sources = ["ETC_832"]
+set = "legal"
+conditions = ["type:minion&cost=1&race:beast"]
+
+[[discover]]
+sources = ["ETC_535"]
+set = "legal"
+conditions = ["type:minion&cost=1&race:elemental|type:minion&cost=2&race:elemental|type:minion&cost=3&race:elemental"]
+
+[[discover]]
+sources = ["JAIL_878"]
+set = "legal"
+conditions = ["type:minion&cost=1&tag:DEATHRATTLE"]
+
+[[discover]]
+sources = ["WW_427"]
+set = "legal"
+conditions = ["type:minion&cost=10"]
+
+[[discover]]
+sources = ["TIME_859"]
+set = "legal"
+conditions = ["type:minion&cost=1|type:minion&cost=10"]
+
+[[discover]]
+sources = ["CATA_569"]
+set = "legal"
+conditions = ["type:minion&cost=1|type:minion&cost=2|type:minion&cost=3"]
+
+[[discover]]
+sources = ["BOT_254", "CORE_KAR_077", "CORE_REV_308", "EDR_264", "EDR_463", "EDR_781", "GDB_233", "GDB_883", "GIL_213", "GIL_664", "GVG_096", "KAR_077", "LOOT_383", "REV_308", "TIME_058", "TLC_469", "VAC_424", "WON_039", "WON_309"]
+set = "legal"
+conditions = ["type:minion&cost=2"]
+
+[[discover]]
+sources = ["WW_818", "YOD_015"]
+set = "legal"
+conditions = ["type:minion&cost=2&own_or_neutral"]
+
+[[discover]]
+sources = ["SCH_606"]
+set = "legal"
+conditions = ["type:minion&cost=2&race:beast|type:minion&cost=3&race:beast"]
+
+[[discover]]
+sources = ["DINO_433"]
+set = "legal"
+conditions = ["type:minion&cost=2&tag:TAUNT|type:minion&cost=4&tag:TAUNT|type:minion&cost=6&tag:TAUNT"]
+
+[[discover]]
+sources = ["JAIL_507"]
+set = "legal"
+conditions = ["type:minion&cost=2&tag:TAUNT|type:minion&cost=6&tag:TAUNT"]
+
+[[discover]]
+sources = ["TLC_462"]
+set = "legal"
+conditions = ["type:minion&cost=2|type:minion&cost=4"]
+
+[[discover]]
+sources = ["BE_854", "BT_100", "CAP_405t6", "CORE_LOOT_079", "DRGA_BOSS_05t", "EDR_461", "GDB_442", "JAIL_458t3", "JAM_003", "LOOT_079", "OG_207", "SW_006", "TIME_EVENT_997", "ULD_167", "WON_026", "WW_433"]
+set = "legal"
+conditions = ["type:minion&cost=3"]
+
+[[discover]]
+sources = ["DINO_426", "EDR_105", "TOY_374"]
+set = "legal"
+conditions = ["type:minion&cost=3&own_or_neutral"]
+
+[[discover]]
+sources = ["GDB_478"]
+set = "legal"
+conditions = ["type:minion&cost=3&own_or_neutral&tag:DEATHRATTLE"]
+
+[[discover]]
+sources = ["DAL_774", "DINO_422", "SCH_244", "TIME_602"]
+set = "legal"
+conditions = ["type:minion&cost=3&race:beast"]
+
+[[discover]]
+sources = ["TOY_506"]
+set = "legal"
+conditions = ["type:minion&cost=3&race:beast", "type:minion&cost=3&race:dragon", "type:minion&cost=3&race:elemental", "type:minion&cost=3&race:murloc"]
+
+[[discover]]
+sources = ["ETC_370"]
+set = "legal"
+conditions = ["type:minion&cost=3|type:minion&cost=4|type:minion&cost=5|type:minion&cost=6"]
+
+[[discover]]
+sources = ["RLK_221"]
+set = "legal"
+conditions = ["type:minion&cost=3|type:minion&cost=8"]
+
+[[discover]]
+sources = ["BT_003", "CATA_471", "CATA_723", "CORE_WON_337", "DMF_081", "DMF_186", "GVG_105", "JAIL_876", "KAR_091", "TLC_477", "TLC_815", "TOY_519", "TTN_060t10t", "VAC_959t06t", "WON_077", "WON_337"]
+set = "legal"
+conditions = ["type:minion&cost=4"]
+
+[[discover]]
+sources = ["TOY_046"]
+set = "legal"
+conditions = ["type:minion&cost=4&own_or_neutral"]
+
+[[discover]]
+sources = ["BE_201", "BE_780", "BT_291", "EDR_060", "SCH_351", "SW_034", "TIME_049", "TIME_217", "VAC_301"]
+set = "legal"
+conditions = ["type:minion&cost=5"]
+
+[[discover]]
+sources = ["ETC_506", "JAIL_451"]
+set = "legal"
+conditions = ["type:minion&cost=5&own_or_neutral"]
+
+[[discover]]
+sources = ["JAIL_879", "JAIL_879t"]
+set = "legal"
+conditions = ["type:minion&cost=5&race:beast"]
+
+[[discover]]
+sources = ["CFM_697", "CORE_KAR_076", "DAL_553", "DEEP_031", "EDR_461t", "JAIL_912", "KAR_075", "KAR_076", "TOY_808"]
+set = "legal"
+conditions = ["type:minion&cost=6"]
+
+[[discover]]
+sources = ["DAL_578", "TRL_305"]
+set = "legal"
+conditions = ["type:minion&cost=6&own_or_neutral"]
+
+[[discover]]
+sources = ["SCH_711", "TIME_055"]
+set = "legal"
+conditions = ["type:minion&cost=7"]
+
+[[discover]]
+sources = ["BE_183", "BT_133", "DMF_732", "JAIL_474", "JAIL_735", "MEND_042", "TIME_102", "TIME_712", "TTN_700", "WORK_010"]
+set = "legal"
+conditions = ["type:minion&cost=8"]
+
+[[discover]]
+sources = ["AV_107", "CORE_AV_107", "GDB_479"]
+set = "legal"
+conditions = ["type:minion&cost=8&own_or_neutral"]
+
+[[discover]]
+sources = ["CAP_407"]
+set = "legal"
+conditions = ["type:minion&cost>=5&own_or_neutral"]
+
+[[discover]]
+sources = ["DINO_415"]
+set = "legal"
+conditions = ["type:minion&cost>=5&own_or_neutral&tag:DEATHRATTLE"]
+
+[[discover]]
+sources = ["GDB_844"]
+set = "legal"
+conditions = ["type:minion&cost>=5&race:beast&own_or_neutral"]
+
+[[discover]]
+sources = ["EDR_882"]
+set = "legal"
+conditions = ["type:minion&cost>=5&race:demon&own_or_neutral"]
+
+[[discover]]
+sources = ["BE_017t3"]
+set = "legal"
+conditions = ["type:minion&cost>=5&tag:DEATHRATTLE&own_or_neutral"]
+
+[[discover]]
+sources = ["DINO_431"]
+set = "legal"
+conditions = ["type:minion&cost>=5&tag:TAUNT"]
+
+[[discover]]
+sources = ["BE_784t2", "CATA_136"]
+set = "legal"
+conditions = ["type:minion&cost>=8"]
+
+[[discover]]
+sources = ["MIS_305", "UNG_854"]
+set = "legal"
+conditions = ["type:minion&cost>=8&own_or_neutral"]
+
+[[discover]]
+sources = ["DINO_412"]
+set = "legal"
+conditions = ["type:minion&multi_race"]
+
+[[discover]]
+sources = ["ULD_327"]
+set = "legal"
+conditions = ["type:minion&other_class"]
+
+[[discover]]
+sources = ["YOG_410"]
+set = "legal"
+conditions = ["type:minion&other_class&race:mech"]
+
+[[discover]]
+sources = ["AV_710"]
+set = "legal"
+conditions = ["type:minion&other_class&tag:DEATHRATTLE"]
+
+[[discover]]
+sources = ["FIR_900"]
+set = "legal"
+conditions = ["type:minion&own_or_neutral"]
+
+[[discover]]
+sources = ["CORE_EDR_004_2026", "LOE_047", "TIME_730"]
+set = "legal"
+conditions = ["type:minion&own_or_neutral&race:beast"]
+
+[[discover]]
+sources = ["DEEP_001"]
+set = "legal"
+conditions = ["type:minion&own_or_neutral&race:beast|type:minion&own_or_neutral&race:undead"]
+
+[[discover]]
+sources = ["GDB_462"]
+set = "legal"
+conditions = ["type:minion&own_or_neutral&race:draenei"]
+
+[[discover]]
+sources = ["CORE_DRG_229", "CORE_KAR_062", "DRG_086", "DRG_102", "DRG_229", "DRG_254", "DRG_313", "EDR_456", "KAR_062", "ONY_029", "RLK_917", "SCH_233", "WON_066", "WW_824t"]
+set = "legal"
+conditions = ["type:minion&own_or_neutral&race:dragon"]
+
+[[discover]]
+sources = ["NX2_003"]
+set = "legal"
+conditions = ["type:minion&own_or_neutral&race:elemental"]
+
+[[discover]]
+sources = ["BOT_299", "CORE_LOE_039", "LOE_039", "SW_059"]
+set = "legal"
+conditions = ["type:minion&own_or_neutral&race:mech"]
+
+[[discover]]
+sources = ["TLC_442"]
+set = "legal"
+conditions = ["type:minion&own_or_neutral&race:murloc"]
+
+[[discover]]
+sources = ["CAP_105", "TSC_660"]
+set = "legal"
+conditions = ["type:minion&own_or_neutral&race:pirate"]
+
+[[discover]]
+sources = ["EDR_811", "MIS_006", "MIS_006t", "TLC_434", "WW_358"]
+set = "legal"
+conditions = ["type:minion&own_or_neutral&race:undead"]
+
+[[discover]]
+sources = ["CORE_GIL_836", "GIL_836", "JAIL_458t4", "TRL_077", "YOD_018"]
+set = "legal"
+conditions = ["type:minion&own_or_neutral&tag:BATTLECRY"]
+
+[[discover]]
+sources = ["FIR_920"]
+set = "legal"
+conditions = ["type:minion&own_or_neutral&tag:COMBO|type:minion&own_or_neutral&tag:BATTLECRY|type:minion&own_or_neutral&tag:STEALTH"]
+
+[[discover]]
+sources = ["SCH_237"]
+set = "legal"
+conditions = ["type:minion&own_or_neutral&tag:RUSH"]
+
+[[discover]]
+sources = ["CAP_002"]
+set = "legal"
+conditions = ["type:minion&own_or_neutral&tag:STEALTH"]
+
+[[discover]]
+sources = ["CFM_940", "CORE_ULD_195", "CORE_WON_350", "Core_UNG_072", "NX2_029", "ULD_195", "UNG_072", "VAC_517", "WON_116", "WON_350"]
+set = "legal"
+conditions = ["type:minion&own_or_neutral&tag:TAUNT"]
+
+[[discover]]
+sources = ["Core_LOE_115", "LOE_115"]
+set = "legal"
+conditions = ["type:minion&own_or_neutral|type:spell&own_or_neutral"]
+
+[[discover]]
+sources = ["AT_010", "CORE_EX1_188", "CORE_FP1_011", "CORE_UNG_912", "EX1_188", "FP1_011", "MIS_104", "OG_045", "UNG_912", "UNG_916", "YOP_028"]
+set = "legal"
+conditions = ["type:minion&race:beast"]
+
+[[discover]]
+sources = ["TLC_830", "TLC_830t"]
+set = "legal"
+conditions = ["type:minion&race:beast&attack=4|type:minion&race:beast&attack=6|type:minion&race:beast&attack=8"]
+
+[[discover]]
+sources = ["TLC_824"]
+set = "legal"
+conditions = ["type:minion&race:beast&odd_attack&own_or_neutral"]
+
+[[discover]]
+sources = ["BAR_030"]
+set = "legal"
+conditions = ["type:minion&race:beast&own_or_neutral", "type:spell&tag:SECRET&own_or_neutral", "type:weapon&own_or_neutral"]
+
+[[discover]]
+sources = ["CFM_663", "DRG_600", "EDR_493", "EX1_181", "EX1_320", "GDB_123", "TOY_643", "VAN_EX1_320", "WON_323"]
+set = "legal"
+conditions = ["type:minion&race:demon"]
+
+[[discover]]
+sources = ["BT_321", "CORE_BT_321", "CORE_SCH_158", "ETC_083", "FIR_924", "GDB_132", "GIL_543", "SCH_158", "TOY_652"]
+set = "legal"
+conditions = ["type:minion&race:demon&own_or_neutral"]
+
+[[discover]]
+sources = ["GDB_723"]
+set = "legal"
+conditions = ["type:minion&race:draenei"]
+
+[[discover]]
+sources = ["CATA_140", "CORE_ICC_027", "DRG_089", "DRG_320", "DRG_320t", "EDR_462", "EDR_465", "END_037", "GIL_816", "ICC_027", "MEND_045", "SW_078", "TRL_362", "TTN_715", "WW_821"]
+set = "legal"
+conditions = ["type:minion&race:dragon"]
+
+[[discover]]
+sources = ["BOT_533", "CORE_BOT_533", "FIR_913", "Story_03_ElementalRift", "Story_07_EarthenMight"]
+set = "legal"
+conditions = ["type:minion&race:elemental"]
+
+[[discover]]
+sources = ["DEEP_037", "UNG_816"]
+set = "legal"
+conditions = ["type:minion&race:elemental&own_or_neutral"]
+
+[[discover]]
+sources = ["BOT_438", "GVG_117", "YOD_004"]
+set = "legal"
+conditions = ["type:minion&race:mech"]
+
+[[discover]]
+sources = ["TTN_716"]
+set = "legal"
+conditions = ["type:minion&race:mech&tag:MODULAR"]
+
+[[discover]]
+sources = ["AT_076", "BT_018", "CORE_BT_018", "DAL_049", "DRG_072", "EDR_999", "GVG_042", "SC_013", "ULD_172", "ULD_289", "UNG_942t", "WW_333"]
+set = "legal"
+conditions = ["type:minion&race:murloc"]
+
+[[discover]]
+sources = ["BTA_BOSS_24t"]
+set = "legal"
+conditions = ["type:minion&race:murloc&class:neutral"]
+
+[[discover]]
+sources = ["UNG_937"]
+set = "legal"
+conditions = ["type:minion&race:murloc&own_or_neutral"]
+
+[[discover]]
+sources = ["WORK_012"]
+set = "legal"
+conditions = ["type:minion&race:naga"]
+
+[[discover]]
+sources = ["VAC_329"]
+set = "legal"
+conditions = ["type:minion&race:naga", "type:spell"]
+
+[[discover]]
+sources = ["CATA_527t2"]
+set = "legal"
+conditions = ["type:minion&race:naga&!tag:COLOSSAL"]
+
+[[discover]]
+sources = ["Story_10_NagaAllies", "WW_404"]
+set = "legal"
+conditions = ["type:minion&race:naga&own_or_neutral"]
+
+[[discover]]
+sources = ["CORE_DRG_024", "DRG_024"]
+set = "legal"
+conditions = ["type:minion&race:pirate"]
+
+[[discover]]
+sources = ["VAC_430"]
+set = "legal"
+conditions = ["type:minion&race:pirate&own_or_neutral"]
+
+[[discover]]
+sources = ["CORE_RLK_122", "RLK_122", "Story_10_Velas_004p", "TIME_615"]
+set = "legal"
+conditions = ["type:minion&race:undead"]
+
+[[discover]]
+sources = ["AT_018", "BE_090t2", "BOT_245", "BOT_401", "CORE_EX1_189", "CORE_GVG_114", "CORE_ICC_405", "DMF_707", "DRG_092", "EX1_189", "GIL_677", "GVG_114", "ICC_405", "ICC_838t", "TIME_038", "TIME_613", "TOY_806", "TTN_429", "VAC_702t", "WON_063"]
+set = "legal"
+conditions = ["type:minion&rarity:legendary"]
+
+[[discover]]
+sources = ["DRG_028", "REV_951t", "WW_415"]
+set = "legal"
+conditions = ["type:minion&rarity:legendary&other_class"]
+
+[[discover]]
+sources = ["CORE_REV_002", "DINO_424", "EDR_102", "ETC_326", "REV_002", "TLC_514"]
+set = "legal"
+conditions = ["type:minion&rarity:legendary&own_or_neutral"]
+
+[[discover]]
+sources = ["DINO_430"]
+set = "legal"
+conditions = ["type:minion&rarity:legendary&race:beast"]
+
+[[discover]]
+sources = ["JAIL_407"]
+set = "legal"
+conditions = ["type:minion&tag:BATTLECRY"]
+
+[[discover]]
+sources = ["TID_715"]
+set = "legal"
+conditions = ["type:minion&tag:COLOSSAL"]
+generation_filter = false
+
+[[discover]]
+sources = ["GDB_873"]
+set = "legal"
+conditions = ["type:minion&tag:COMBO&own_or_neutral"]
+
+[[discover]]
+sources = ["CORE_ICC_702", "END_015", "ICC_702"]
+set = "legal"
+conditions = ["type:minion&tag:DEATHRATTLE"]
+
+[[discover]]
+sources = ["BOT_243", "EDR_488", "SCH_300", "SW_440"]
+set = "legal"
+conditions = ["type:minion&tag:DEATHRATTLE&own_or_neutral"]
+
+[[discover]]
+sources = ["ULD_186"]
+set = "legal"
+conditions = ["type:minion&tag:REBORN"]
+
+[[discover]]
+sources = ["SCH_270"]
+set = "legal"
+conditions = ["type:minion&tag:SPELLPOWER&own_or_neutral"]
+
+[[discover]]
+sources = ["MIS_705", "SCH_525"]
+set = "legal"
+conditions = ["type:minion&tag:TAUNT"]
+
+[[discover]]
+sources = ["AT_007", "AT_127", "BE_997", "JAIL_986", "LOOT_106", "LOOT_106t", "OG_134", "RLK_547", "RLK_590", "TIME_211t1t", "TOY_372", "TTN_090", "TTN_477", "ULD_209t", "ULD_216", "WON_344", "YOG_516"]
+set = "legal"
+conditions = ["type:spell"]
+
+[[discover]]
+sources = ["BOM_06_Cariel_005p2", "JAIL_892", "Story_08_Illidan"]
+set = "legal"
+conditions = ["type:spell&class:demonhunter"]
+
+[[discover]]
+sources = ["CORE_REV_365", "DAL_355", "EDR_848", "REV_365"]
+set = "legal"
+conditions = ["type:spell&class:druid"]
+
+[[discover]]
+sources = ["DAL_587"]
+set = "legal"
+conditions = ["type:spell&class:hunter"]
+
+[[discover]]
+sources = ["BT_006", "BT_028t", "CORE_EDR_001", "CORE_KAR_009", "DAL_603", "DRG_270", "EX1_180", "KAR_009", "LOOT_103", "LOOT_104", "OG_090", "SCH_350", "TRL_317", "UNG_846", "WON_037"]
+set = "legal"
+conditions = ["type:spell&class:mage"]
+
+[[discover]]
+sources = ["TID_707"]
+set = "legal"
+conditions = ["type:spell&class:mage&school:arcane"]
+
+[[discover]]
+sources = ["JAM_032"]
+set = "legal"
+conditions = ["type:spell&class:mage&school:fire|type:spell&class:warlock&school:fire"]
+
+[[discover]]
+sources = ["JAIL_321", "WW_432"]
+set = "legal"
+conditions = ["type:spell&class:mage&tag:SECRET"]
+
+[[discover]]
+sources = ["EDR_872"]
+set = "legal"
+conditions = ["type:spell&class:mage|type:spell&class:druid"]
+
+[[discover]]
+sources = ["CATA_621"]
+set = "legal"
+conditions = ["type:spell&class:paladin&tag:PALADIN_AURA"]
+
+[[discover]]
+sources = ["DAL_141", "DAL_141ts"]
+set = "legal"
+conditions = ["type:spell&class:paladin&tag:SECRET"]
+
+[[discover]]
+sources = ["BT_254", "CORE_UNG_963", "UNG_963"]
+set = "legal"
+conditions = ["type:spell&class:priest"]
+
+[[discover]]
+sources = ["YOG_520"]
+set = "legal"
+conditions = ["type:spell&class:priest&school:shadow"]
+
+[[discover]]
+sources = ["CORE_GIL_531", "ETC_367", "GIL_531", "GIL_819"]
+set = "legal"
+conditions = ["type:spell&class:shaman"]
+
+[[discover]]
+sources = ["SCH_537"]
+set = "legal"
+conditions = ["type:spell&cost<=3"]
+
+[[discover]]
+sources = ["TTN_925"]
+set = "legal"
+conditions = ["type:spell&cost<=3&other_class"]
+
+[[discover]]
+sources = ["DAL_608", "RLK_546", "TSC_052", "TTN_845", "VAC_522"]
+set = "legal"
+conditions = ["type:spell&cost<=3&own_or_neutral"]
+
+[[discover]]
+sources = ["TOY_822"]
+set = "legal"
+conditions = ["type:spell&cost<=4&own_or_neutral"]
+
+[[discover]]
+sources = ["CATA_484"]
+set = "legal"
+conditions = ["type:spell&cost=1"]
+
+[[discover]]
+sources = ["VAC_335"]
+set = "legal"
+conditions = ["type:spell&cost=1&other_class"]
+
+[[discover]]
+sources = ["CORE_SCH_160", "DRG_075", "SCH_160"]
+set = "legal"
+conditions = ["type:spell&cost=1&own_class"]
+
+[[discover]]
+sources = ["BE_256"]
+set = "legal"
+conditions = ["type:spell&cost=3"]
+
+[[discover]]
+sources = ["JAIL_706"]
+set = "legal"
+conditions = ["type:spell&cost=4"]
+
+[[discover]]
+sources = ["SCH_507"]
+set = "legal"
+conditions = ["type:spell&cost>=1&own_or_neutral"]
+
+[[discover]]
+sources = ["JAIL_806", "OG_087", "WON_036"]
+set = "legal"
+conditions = ["type:spell&cost>=5"]
+
+[[discover]]
+sources = ["CORE_TID_931", "TID_931"]
+set = "legal"
+conditions = ["type:spell&cost>=5&other_class"]
+
+[[discover]]
+sources = ["BOT_539", "JAIL_123"]
+set = "legal"
+conditions = ["type:spell&cost>=5&own_or_neutral"]
+
+[[discover]]
+sources = ["TLC_334"]
+set = "legal"
+conditions = ["type:spell&cost>=8"]
+
+[[discover]]
+sources = ["YOP_018"]
+set = "legal"
+conditions = ["type:spell&multi_class"]
+
+[[discover]]
+sources = ["CORE_DAL_416", "CORE_ICC_811", "DAL_416", "ICC_811", "ONY_032", "TOY_514", "ULD_328"]
+set = "legal"
+conditions = ["type:spell&other_class"]
+
+[[discover]]
+sources = ["BT_188", "CORE_BT_188"]
+set = "legal"
+conditions = ["type:spell&other_class&tag:SECRET"]
+
+[[discover]]
+sources = ["BAR_022", "SCH_230", "TIME_002"]
+set = "legal"
+conditions = ["type:spell&own_class"]
+
+[[discover]]
+sources = ["TSC_772t"]
+set = "legal"
+conditions = ["type:spell&own_class&school:fire", "type:spell&own_class&school:frost", "type:spell&own_class&school:nature"]
+
+[[discover]]
+sources = ["BAR_065", "BAR_541", "BE_055", "BE_150", "BE_555", "BOT_419", "BT_022", "BT_115", "BT_252", "CORE_BAR_541", "CORE_BT_115", "CORE_CATA_009", "CORE_DAL_371", "CORE_DAL_609", "CORE_KAR_057", "CORE_LOE_003", "CORE_REV_000", "CORE_REV_313", "CORE_ULD_209", "CORE_UNG_941", "DAL_371", "DAL_609", "DMF_187", "DMF_195", "DRG_106", "EDR_517", "ETC_088", "ETC_206", "GDB_133", "GDB_136", "GDB_227", "GDB_874", "JAIL_319", "KAR_057", "LOE_003", "LOOT_506", "REV_000", "REV_313", "RLK_834", "SCH_245", "SCH_333", "SW_400", "TIME_612", "TIME_EVENT_999", "TRL_058", "TRL_349", "TRL_523", "TSC_643", "TTN_076", "TTN_076t", "ULD_209", "UNG_088", "UNG_835", "UNG_941", "WON_045", "WW_080", "YOG_507"]
+set = "legal"
+conditions = ["type:spell&own_or_neutral"]
+
+[[discover]]
+sources = ["ETC_394", "FIR_952", "PVPDR_DMF_DemonHunterp1", "TLC_900"]
+set = "legal"
+conditions = ["type:spell&own_or_neutral&school:fel"]
+
+[[discover]]
+sources = ["TSC_772"]
+set = "legal"
+conditions = ["type:spell&own_or_neutral&school:fire|type:spell&own_or_neutral&school:frost|type:spell&own_or_neutral&school:nature"]
+
+[[discover]]
+sources = ["CORE_ONY_022", "ONY_022"]
+set = "legal"
+conditions = ["type:spell&own_or_neutral&school:holy"]
+
+[[discover]]
+sources = ["EDR_270", "TTN_317"]
+set = "legal"
+conditions = ["type:spell&own_or_neutral&school:nature"]
+
+[[discover]]
+sources = ["SW_049"]
+set = "legal"
+conditions = ["type:spell&own_or_neutral&tag:SECRET", "type:weapon&own_or_neutral", "type:minion&own_or_neutral&tag:DIVINE_SHIELD"]
+
+[[discover]]
+sources = ["BOM_06_Kurtrus_006t", "TLC_467"]
+set = "legal"
+conditions = ["type:spell&school:fel"]
+
+[[discover]]
+sources = ["CATA_488t", "CATA_488t2", "ETC_540", "FIR_959", "GDB_301", "GDB_303", "GVG_123", "WON_033"]
+set = "legal"
+conditions = ["type:spell&school:fire"]
+
+[[discover]]
+sources = ["JAIL_125", "TOY_307", "TOY_307t"]
+set = "legal"
+conditions = ["type:spell&school:frost"]
+
+[[discover]]
+sources = ["CATA_474", "GDB_862", "TIME_018", "TTN_039", "TTN_039t"]
+set = "legal"
+conditions = ["type:spell&school:holy"]
+
+[[discover]]
+sources = ["TLC_814"]
+set = "legal"
+conditions = ["type:spell&school:holy|type:spell&school:shadow"]
+
+[[discover]]
+sources = ["EDR_530", "TIME_033", "TTN_955"]
+set = "legal"
+conditions = ["type:spell&school:nature"]
+
+[[discover]]
+sources = ["BE_220", "RLK_914"]
+set = "legal"
+conditions = ["type:spell&school:shadow"]
+
+[[discover]]
+sources = ["TOY_520"]
+set = "legal"
+conditions = ["type:spell&tag:SECRET"]
+
+[[discover]]
+sources = ["CORE_MAW_018", "CORE_REV_945", "MAW_018", "REV_945"]
+set = "legal"
+conditions = ["type:spell&tag:SECRET&other_class"]
+
+[[discover]]
+sources = ["BOT_402", "DMF_088", "DMF_105", "DMF_122", "ETC_028", "GIL_116", "TOY_037", "TTN_302", "TTN_302t", "UNG_011"]
+set = "legal"
+conditions = ["type:spell&tag:SECRET&own_or_neutral"]
+
+[[discover]]
+sources = ["ETC_098t", "GVG_119", "JAIL_460", "OG_220", "TIME_034", "TTN_714"]
+set = "legal"
+conditions = ["type:weapon"]
+
+[[discover]]
+sources = ["ETC_400"]
+set = "legal"
+conditions = ["type:weapon&class:demonhunter"]
+
+[[discover]]
+sources = ["TLC_516", "TRL_156"]
+set = "legal"
+conditions = ["type:weapon&other_class"]
+
+[[discover]]
+sources = ["CORE_REV_006", "REV_006", "Story_11_IniToolkit", "YOG_511"]
+set = "legal"
+conditions = ["type:weapon&own_or_neutral"]
+
+[[discover]]
+sources = ["TIME_707"]
+set = "past"
+conditions = ["tag:CHOOSE_ONE"]
+
+[[discover]]
+sources = ["VAC_336"]
+set = "past"
+conditions = ["type:hero&other_class"]
+
+[[discover]]
+sources = ["TIME_052"]
+set = "past"
+conditions = ["type:minion"]
+
+[[discover]]
+sources = ["TIME_016"]
+set = "past"
+conditions = ["type:minion&class:paladin&race:mech"]
+
+[[discover]]
+sources = ["TIME_711"]
+set = "past"
+conditions = ["type:minion&cost=1"]
+
+[[discover]]
+sources = ["GDB_857"]
+set = "past"
+conditions = ["type:minion&cost=10"]
+
+[[discover]]
+sources = ["ETC_349", "TIME_040"]
+set = "past"
+conditions = ["type:minion&cost=5"]
+
+[[discover]]
+sources = ["TIME_444"]
+set = "past"
+conditions = ["type:minion&race:demon"]
+
+[[discover]]
+sources = ["END_027"]
+set = "past"
+conditions = ["type:minion&race:dragon&own_or_neutral"]
+
+[[discover]]
+sources = ["WW_428"]
+set = "past"
+conditions = ["type:minion&race:elemental&own_or_neutral"]
+
+[[discover]]
+sources = ["GIL_549", "MIS_701"]
+set = "past"
+conditions = ["type:minion&rarity:legendary"]
+
+[[discover]]
+sources = ["TTN_484"]
+set = "past"
+conditions = ["type:minion&rarity:legendary&class:priest"]
+
+[[discover]]
+sources = ["TOY_355"]
+set = "past"
+conditions = ["type:minion&rarity:legendary&race:beast"]
+
+[[discover]]
+sources = ["CATA_EVENT_000"]
+set = "past"
+conditions = ["type:minion&tag:COLOSSAL"]
+generation_filter = false
+
+[[discover]]
+sources = ["NX2_001"]
+set = "past"
+conditions = ["type:spell&class:mage"]
+
+[[discover]]
+sources = ["TIME_704"]
+set = "past"
+conditions = ["type:spell&cost>=7&own_or_neutral"]
+
+[[discover]]
+sources = ["TIME_861"]
+set = "past"
+conditions = ["type:spell&own_or_neutral"]
+
+[[discover]]
+sources = ["TIME_857"]
+set = "past"
+conditions = ["type:spell&own_or_neutral&school:arcane"]
+
+[[discover]]
+sources = ["TIME_013"]
+set = "past"
+conditions = ["type:spell&own_or_neutral&school:nature"]
+
+[[discover]]
+sources = ["WON_040"]
+set = "past"
+conditions = ["type:spell&tag:SECRET"]
+
+[[discover]]
+sources = ["MIS_700"]
+set = "past"
+conditions = ["type:weapon&class:paladin"]
+
+# 动态发现池还要看双方各自的计数器，或读悬停实体的职业。旧版这组没有源卡职业兜底和同名排除。
+[[discover]]
+sources = ["TTN_476", "VAC_308"]
+set = "legal"
+conditions = ["type:spell"]
+dynamic = "unplayed_school"
+
+[[discover]]
+sources = ["TLC_464"]
+set = "legal"
+conditions = ["type:minion&tribal&own_or_neutral"]
+dynamic = "unplayed_race"
+
+[[discover]]
+sources = ["CATA_614"]
+set = "legal"
+conditions = ["type:spell&own_class"]
+dynamic = "hovered_class"
+
+# 费用池：相对费用仅筛统计桶；状态值同时筛关联卡列表。
+
+[[discover]]
+sources = ["BE_252", "AT_002", "GVG_108"]
+set = "legal"
+conditions = ["type:minion"]
+dynamic = "cost:board:0"
+
+[[discover]]
+sources = ["DAL_615", "CATA_567", "TRL_082", "NX2_008", "BT_102", "BT_106", "VAC_450", "OG_027", "OG_328", "VAC_324", "REV_923", "CORE_REV_923", "DAL_071", "LOOT_504"]
+set = "legal"
+conditions = ["type:minion"]
+dynamic = "cost:board:1"
+
+[[discover]]
+sources = ["REV_920", "CORE_REV_920", "ICC_481", "CORE_ICC_481"]
+set = "legal"
+conditions = ["type:minion"]
+dynamic = "cost:board:2"
+
+[[discover]]
+sources = ["BT_042", "YOD_020"]
+set = "legal"
+conditions = ["type:minion"]
+dynamic = "cost:board:3"
+
+[[discover]]
+sources = ["SCH_235", "CFM_696"]
+set = "legal"
+conditions = ["type:minion"]
+dynamic = "cost:enemy:-1"
+
+[[discover]]
+sources = ["TLC_235", "DMF_700"]
+set = "legal"
+conditions = ["type:minion"]
+dynamic = "cost:both:0"
+
+[[discover]]
+sources = ["REV_924", "CORE_REV_924"]
+set = "legal"
+conditions = ["type:minion"]
+dynamic = "cost:wave:1"
+
+[[discover]]
+sources = ["JAIL_EVENT_102"]
+set = "legal"
+conditions = ["type:minion"]
+dynamic = "cost:bribe:1"
+
+[[discover]]
+sources = ["JAIL_313"]
+set = "legal"
+conditions = ["type:spell"]
+dynamic = "cost:hand:5"
+
+[[discover]]
+sources = ["MIS_303"]
+set = "legal"
+conditions = ["type:spell"]
+dynamic = "cost:hand_spells:1"
+
+[[discover]]
+sources = ["RLK_545", "BE_009t3"]
+set = "legal"
+conditions = ["type:spell"]
+dynamic = "cost:hand_spells:3"
+
+[[discover]]
+sources = ["SCH_157"]
+set = "legal"
+conditions = ["type:spell"]
+dynamic = "cost:hand_spells:0"
+
+[[discover]]
+sources = ["JAIL_122", "GDB_311", "ULD_304", "TOY_531", "LOE_086"]
+set = "legal"
+conditions = ["type:minion"]
+dynamic = "cost:hand_spells:0"
+
+[[discover]]
+sources = ["TTN_485"]
+set = "legal"
+conditions = ["type:minion"]
+dynamic = "cost:hand_minions:3"
+
+[[discover]]
+sources = ["DMF_108"]
+set = "legal"
+conditions = ["type:spell"]
+dynamic = "cost:deck_spells:3"
+
+[[discover]]
+sources = ["LOOT_539"]
+set = "legal"
+conditions = ["type:minion"]
+dynamic = "cost:deck_spells:0"
+
+[[discover]]
+sources = ["DED_511"]
+set = "legal"
+conditions = ["type:weapon"]
+dynamic = "cost:weapon:1"
+
+[[discover]]
+sources = ["WW_374", "CORE_WW_374"]
+set = "legal"
+conditions = ["type:minion"]
+dynamic = "cost:corpses"
+
+[[discover]]
+sources = ["JAIL_732"]
+set = "legal"
+conditions = ["type:minion&race:demon"]
+dynamic = "cost:void_soul"
+
+[[discover]]
+sources = ["CATA_EVENT_400", "OG_101"]
+set = "legal"
+conditions = ["type:minion"]
+dynamic = "cost:mana"
+
+[[discover]]
+sources = ["EDR_520"]
+set = "legal"
+conditions = ["type:spell"]
+dynamic = "cost:mana"
+
+[[discover]]
+sources = ["TLC_461", "YOP_029"]
+set = "legal"
+conditions = ["type:minion&own_or_neutral|type:spell&own_or_neutral|type:weapon&own_or_neutral|type:location&own_or_neutral"]
+dynamic = "cost:mana"
+
+[[discover]]
+sources = ["JAIL_200"]
+set = "legal"
+conditions = ["type:minion"]
+dynamic = "cost:infest"
+
+[[discover]]
+sources = ["DEEP_003"]
+set = "legal"
+conditions = ["type:minion"]
+dynamic = "cost:spell_power"
+
+[[discover]]
+sources = ["WW_814"]
+set = "legal"
+conditions = ["type:minion&race:beast"]
+dynamic = "cost:attack"
+
+[[discover]]
+sources = ["BOT_256", "CORE_BOT_256"]
+set = "legal"
+conditions = ["type:minion"]
+dynamic = "cost:hand_size"
+
+[[discover]]
+sources = ["MEND_502"]
+set = "legal"
+conditions = ["type:minion"]
+dynamic = "cost:leyline"
+
+[[discover]]
+sources = ["MEND_100t"]
+set = "legal"
+conditions = ["type:spell"]
+dynamic = "cost:script_value"
+
+[[discover]]
+sources = ["YOG_514"]
+set = "legal"
+conditions = ["type:spell"]
+dynamic = "cost:tendril"
+
+[[discover]]
+sources = ["SCH_522"]
+set = "legal"
+conditions = ["type:minion"]
+dynamic = "cost:weapon_attack"
+
+[[discover]]
+sources = ["EDR_445pt3"]
+set = "legal"
+conditions = ["type:minion&race:dragon"]
+dynamic = "cost:imbue"
+
+[[discover]]
+sources = ["SW_035"]
+set = "legal"
+conditions = ["type:minion&own_or_neutral"]
+dynamic = "cost:overload"
+
+[[discover]]
+sources = ["BE_870"]
+set = "legal"
+conditions = ["type:spell"]
+dynamic = "cost:elemental_attack"
+
+[[discover]]
+sources = ["LOOT_519", "TRL_324"]
+set = "legal"
+conditions = ["type:minion"]
+dynamic = "cost:armor"
+
+[[discover]]
+sources = ["MEND_303", "MEND_300"]
+set = "legal"
+conditions = ["type:minion&race:beast"]
+dynamic = "cost:companion:1"
+
+[[discover]]
+sources = ["MEND_307"]
+set = "legal"
+conditions = ["type:minion&race:beast"]
+dynamic = "cost:companion:2"
+
+# 直接从可收藏牌筛选，排除自身，按费用升序；不查赛制，不生成统计。
+[[collectible]]
+sources = ["SC_760"]
+conditions = ["faction:protoss&type:spell"]
+
+[[collectible]]
+sources = ["SC_762"]
+conditions = ["faction:protoss&type:minion"]

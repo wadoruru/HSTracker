@@ -15,8 +15,17 @@
 //! `--check` 只在内存里重算一遍，与磁盘上的 lock、`.bin`、生成物逐字节比对，不写文件。
 
 mod bin;
+mod predicates;
+use cards::Card;
+#[allow(dead_code,unreachable_pub)]
+#[rustfmt::skip]
+#[path = "../../../hs-carddb/src/generated/enums.rs"]
+mod enums;
 mod cards;
 mod codegen;
+#[allow(dead_code, unreachable_pub)]
+#[path = "../../../hs-rules/src/predicates/program.rs"]
+mod program;
 mod swift;
 mod xml;
 
@@ -408,7 +417,12 @@ fn generate(opts: &Options) -> Result<Outputs, Failure> {
     let pools_text = read_text(&repo.join(STATIC_POOLS_TOML))?;
     let inventory_text = read_text(&repo.join(INVENTORY_TOML))?;
     let (baked_pools, pool_check) = bake_static_pools(&pools_text, &inventory_text, &cards_out)?;
-    let bin_bytes = bin::encode(build, &cards_out, &terms, &baked_pools)?;
+    // xtask 自举时只能用已入库的枚举。Swift 更新枚举之后须确保新生成的表与求值器使用同一份枚举。
+    let predicates_text = read_text(&repo.join("rules/predicates.toml"))?;
+    let program = predicates::compile(&predicates_text, &cards_out)?;
+    let mut bin_bytes = bin::encode(build, &cards_out, &terms, &baked_pools)?;
+    bin_bytes.extend_from_slice(&format::PREDICATES_MAGIC);
+    bin_bytes.extend(program);
     let bin_sha = sha256::hex_digest(&bin_bytes);
 
     let xml_desc = match xml_path.strip_prefix(&repo) {
@@ -440,6 +454,16 @@ fn generate(opts: &Options) -> Result<Outputs, Failure> {
             "static_pools_sha256",
             format!("{STATIC_POOLS_TOML}（L1 静态卡池，T3-02）"),
             sha256::hex_digest(pools_text.as_bytes()),
+        ),
+        (
+            "predicates_sha256",
+            "rules/predicates.toml（L2 谓词与发现池，T3-05）".to_owned(),
+            sha256::hex_digest(predicates_text.as_bytes()),
+        ),
+        (
+            "predicates_enums_sha256",
+            "L2 编译使用的 hs-carddb/src/generated/enums.rs".to_owned(),
+            sha256::hex_digest(include_bytes!("../../../hs-carddb/src/generated/enums.rs")),
         ),
         (
             "log_enums_sha256",
@@ -551,6 +575,12 @@ fn run_inner(args: &[String]) -> Result<(), Failure> {
             .and_then(|()| std::fs::rename(&tmp, path))
             .map_err(|e| Failure::Data(format!("写不了 {}：{e}", path.display())))?;
         written += 1;
+    }
+    if out.files.iter().any(|(path, data)| {
+        path.ends_with("generated/enums.rs")
+            && data.as_slice() != include_bytes!("../../../hs-carddb/src/generated/enums.rs")
+    }) {
+        return Err(Failure::Data("Swift 枚举有变，已生成新版枚举。请用 scripts/build-rust.sh xtask sync-cards 重新编译 L2 卡池。".into()));
     }
     println!("sync-cards：{summary}；写入 {written} 个文件（其余内容未变）。");
     Ok(())
