@@ -6,7 +6,7 @@ use program::{Binary, CardFilterExpr, Group, Subject, Test};
 pub use program::{CostRule, Targets};
 mod dead;
 mod discover;
-pub use dead::DeadMinion;
+pub use dead::ProcessedCard;
 pub use discover::DiscoveryInput;
 pub(crate) use discover::larvae;
 pub(crate) use program::is_class;

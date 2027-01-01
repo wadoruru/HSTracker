@@ -4,9 +4,9 @@
 //! - 双方奥秘区里的任务实体（`player.objectives`，`Game.swift:5498` / `5548`）；
 //! - 记牌器卡条行（`TrackerCardHoverHandler.swift:111`，同一 `(side, card, effect)` 只算一次）。
 //!
-//! 先取 L1 静态卡池，其余源卡调用传入的 L2 动态查询，空结果可回退到实体保存的卡。L3 特例留给 T3-06。
+//! 先取 L1 静态卡池，其余源卡调用传入的 L2 / L3 查询，空结果可回退到实体保存的卡。
 //! L1 卡的 `shouldShowForOpponent` 全部恒为 `false`（95 张逐个核过 Swift 源码），所以 L1 对
-//! `opponent_tracker.related_cards`（「对手可能持有」）没有贡献，L2 的五个复活来源沿用本层死亡规则。
+//! `opponent_tracker.related_cards`（「对手可能持有」）没有贡献，L2 / L3 共用职业和合法性门槛。
 
 use hs_carddb::{CardIdx, CardSet, CardType, DbfId, PoolLookup};
 use hs_model::{CardRow, Entity, EntityCardRef, ExtraInfo, GameTag, Side};
@@ -53,7 +53,7 @@ pub struct RelatedEntry {
     /// 查关联卡用的卡（拼装卡取效果半张，其余同 [`RelatedEntry::card`]）。
     pub effect_card: EntityCardRef,
     /// 取到的关联卡，保持旧版顺序、可重复；取不到的槽位（旧版 `nil`）不在里面。
-    pub related: Vec<CardIdx>,
+    pub related: Vec<EntityCardRef>,
     /// 池统计；只有发现等统计卡才有，L1 恒为 `None`（见 [`crate::pool_stats`]）。
     pub pool_stats: Option<PoolSummary>,
 }
@@ -195,14 +195,14 @@ fn row_effect_card(r: &CardRow) -> EntityCardRef {
     }
 }
 
-/// 默认可见性下的五个 L2 来源（无别名）。旧版检查对手初始职业，按实际复活列表长度判定。
+/// 默认可见性下，按原始职业、合法卡表及对应处理器的关联张数判断。
 pub fn opponent_possible(
     original: Option<hs_carddb::CardClass>,
     legal: Option<&std::collections::BTreeSet<CardIdx>>,
-    related_count: impl Fn(&str) -> usize,
+    related_count: impl Fn(CardIdx) -> usize,
 ) -> Vec<CardRow> {
     use hs_carddb::cards::*;
-    let (Some(class), Some(legal)) = (original, legal) else {
+    let Some(legal) = legal else {
         return Vec::new();
     };
     [
@@ -211,12 +211,26 @@ pub fn opponent_possible(
         (TOY_607, 1),
         (BAR_334, 1),
         (EDR_455, 1),
+        (SW_044, 4),
+        (MIS_102, 2),
+        (RLK_803, 2),
+        (AV_200, 2),
+        (TOY_378, 2),
+        (SC_400, 1),
+        (GDB_131, 3),
+        (VAC_457, 1),
+        (GIL_820, 4),
+        (GDB_128, 2),
+        (OG_121, 3),
+        (EDR_487, 2),
+        // ChogallWONDERS (WON_105) 覆盖了父类的 shouldShowForOpponent，恒为 false。
     ]
     .into_iter()
     .filter(|(idx, min)| {
         legal.contains(idx)
-            && crate::matches_player_class(*idx, class, false)
-            && related_count(hs_carddb::db().card(*idx).card_id().as_str()) >= *min
+            // Velen 只看合法性，不要求已知对手职业。
+            && (*idx == GDB_131 || original.is_some_and(|class| crate::matches_player_class(*idx, class, false)))
+            && related_count(*idx) >= *min
     })
     .map(|(idx, _)| {
         let mut row = CardRow::new(idx.into());
@@ -224,6 +238,11 @@ pub fn opponent_possible(
         row
     })
     .collect()
+}
+
+/// 卡库卡池与可能包含未知英雄分隔位的历史记录共用一种结果。
+pub fn refs(cards: impl IntoIterator<Item = CardIdx>) -> Vec<EntityCardRef> {
+    cards.into_iter().map(EntityCardRef::Known).collect()
 }
 
 /// 三个调用点一起算。
@@ -235,13 +254,17 @@ pub fn related_cards<'a>(
     player_hand: impl IntoIterator<Item = &'a Entity>,
     objectives: impl IntoIterator<Item = (Side, &'a Entity)>,
     tracker_rows: impl IntoIterator<Item = (Side, &'a CardRow)>,
-    dynamic: impl Fn(Side, &str, Option<&Entity>) -> Option<(Vec<CardIdx>, Option<PoolSummary>)>,
+    dynamic: impl Fn(
+        Side,
+        &EntityCardRef,
+        Option<&Entity>,
+    ) -> Option<(Vec<EntityCardRef>, Option<PoolSummary>)>,
 ) -> RelatedCards {
     let mut out = RelatedCards::default();
     let resolve = |side, effect: &EntityCardRef, entity: Option<&Entity>| {
         static_related(effect)
-            .map(|cards| (cards, None))
-            .or_else(|| dynamic(side, effect.log_id()?, entity))
+            .map(|cards| (refs(cards), None))
+            .or_else(|| dynamic(side, effect, entity))
     };
     let entity_entry = |side, source, e: &Entity, effect: EntityCardRef| {
         resolve(side, &effect, Some(e)).map(|(related, pool_stats)| RelatedEntry {
@@ -307,9 +330,13 @@ mod tests {
         EntityCardRef::from_log(id)
     }
 
-    fn ids(v: &[CardIdx]) -> Vec<&'static str> {
+    fn pool_ids(v: &[CardIdx]) -> Vec<&'static str> {
         let db = hs_carddb::db();
         v.iter().map(|&i| db.card(i).card_id().as_str()).collect()
+    }
+
+    fn ids(v: &[EntityCardRef]) -> Vec<&str> {
+        v.iter().map(|c| c.log_id().unwrap()).collect()
     }
 
     fn entity(id: u32, card_id: &str) -> Entity {
@@ -374,15 +401,15 @@ mod tests {
     fn static_lookup_keeps_order_and_duplicates() {
         // 灵质泥浆 1 张、恐魂 3 张（顺序照旧版）、加兹鲁维的 9 张审判。
         assert_eq!(
-            ids(&static_related(&card("CAP_805")).unwrap()),
+            pool_ids(&static_related(&card("CAP_805")).unwrap()),
             ["CAP_805t"]
         );
         assert_eq!(
-            ids(&static_related(&card("EDR_840")).unwrap()),
+            pool_ids(&static_related(&card("EDR_840")).unwrap()),
             ["EDR_840t1", "EDR_840t", "EDR_840t2"]
         );
         assert_eq!(
-            ids(&static_related(&card("TLC_237")).unwrap()),
+            pool_ids(&static_related(&card("TLC_237")).unwrap()),
             ["TLC_237t"; 4]
         );
         assert_eq!(static_related(&card("CAP_405")).unwrap().len(), 9);

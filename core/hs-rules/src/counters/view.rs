@@ -19,7 +19,7 @@ use super::minion_types;
 use super::registry::CounterId;
 use super::state::{Counters, SideCounters, side_index, stats_slot};
 use super::value::CounterValue;
-use crate::related::hidden_from_by_card_id;
+use crate::related::{hidden_from_by_card_id, refs};
 
 /// 算视图要的外部信息。只在构筑对局里才有计数器可显示，见 [`ViewInput::is_traditional`]。
 #[derive(Debug, Clone, Default)]
@@ -88,10 +88,6 @@ pub struct CounterView {
     pub cards: Vec<EntityCardRef>,
     /// 艾萨琳娜镜像补的卡（旧版 `cardsToDisplay` 另外并进去的那部分）；没镜像时为空。
     pub mirrored_cards: Vec<EntityCardRef>,
-}
-
-fn refs(cards: impl IntoIterator<Item = CardIdx>) -> Vec<EntityCardRef> {
-    cards.into_iter().map(EntityCardRef::Known).collect()
 }
 
 /// 全部可收藏的星灵牌（旧版 `_protossMinions`，`Cards.collectible()` 的口径）。

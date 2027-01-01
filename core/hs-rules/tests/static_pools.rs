@@ -355,16 +355,30 @@ fn static_pools_match_swift_sources() {
 
 /// 同一文件可以有多个注册类，文件级 fields 不能直接当成每个卡 ID 的协议列表。
 #[test]
-#[ignore = "全量档：按 Swift 类和继承链核对高亮及发现池"]
-fn predicate_sources_match_swift_classes() {
+#[ignore = "全量档：按 Swift 类和继承链核对高亮、发现池及 L3 注册"]
+fn predicate_and_hook_sources_match_swift_classes() {
     use std::collections::BTreeSet;
     let ids = swift_card_ids(&repo_root());
     let mut classes = BTreeMap::new();
+    let mut hooks = BTreeMap::new();
+    let mut hook_files = BTreeSet::new();
     for t in rules_toml::parse(&read("rules/inventory.toml")).unwrap() {
         if t.header != "rule" {
             continue;
         }
         let file = t.str("file").unwrap();
+        if t.str("layer").unwrap() == "L3" {
+            hook_files.insert(file.to_owned());
+            if t.arr("fields")
+                .unwrap()
+                .iter()
+                .any(|f| f == "related_cards")
+            {
+                for id in t.arr("card_ids").unwrap() {
+                    assert!(hooks.insert(id.clone(), file.to_owned()).is_none());
+                }
+            }
+        }
         let src = read(file)
             .lines()
             .map(|l| l.split("//").next().unwrap())
@@ -374,11 +388,15 @@ fn predicate_sources_match_swift_classes() {
     }
     let tables = rules_toml::parse(&read("rules/predicates.toml")).unwrap();
     for (header, base) in [
+        ("hook", "ICardWithRelatedCards"),
         ("highlight", "ICardWithHighlight"),
         ("discover", "DiscoverPoolCard"),
     ] {
         let mut expected = BTreeSet::new();
         for c in classes.values() {
+            if header == "hook" && !hook_files.contains(&c.file) {
+                continue;
+            }
             let Some(key) = c
                 .card_id
                 .as_deref()
@@ -395,7 +413,10 @@ fn predicate_sources_match_swift_classes() {
                     let id = ids
                         .get(key)
                         .unwrap_or_else(|| panic!("{}: 缺 {key}", c.file));
-                    if exists(id) {
+                    if header == "hook" {
+                        assert_eq!(hooks.get(id), Some(&c.file), "{key}");
+                        assert!(expected.insert(id.clone()), "重复的 L3 卡 {id}");
+                    } else if exists(id) {
                         expected.insert(id.clone());
                     }
                     break;
@@ -405,6 +426,10 @@ fn predicate_sources_match_swift_classes() {
                 };
                 k = parent;
             }
+        }
+        if header == "hook" {
+            assert_eq!(expected, hooks.keys().cloned().collect());
+            continue;
         }
         let actual = tables
             .iter()

@@ -1634,7 +1634,7 @@ fn run_single_game(
             ));
         }
     };
-    let mut oracle_game = match crate::record::parse_oracle_jsonl_with_panels(
+    let oracle_game = match crate::record::parse_oracle_jsonl_with_panels(
         &bytes,
         &mg.slug,
         &scope.unexcluded_panels(),
@@ -1655,10 +1655,6 @@ fn run_single_game(
     let secrets_compared = scope
         .compares_secrets()
         .then(|| crate::secrets::count_compared(&oracle_game));
-    let related_kept = scope
-        .related_layer
-        .as_ref()
-        .map(|layer| crate::related::filter_oracle_game(&mut oracle_game, layer));
 
     let (source, spec) = match lookup_game_spec(sources, mg) {
         Ok(pair) => pair,
@@ -1772,8 +1768,7 @@ fn run_single_game(
     .with_identity(identity)
     .with_deck_pass(deck_pass)
     .with_counters_compared(counters_compared)
-    .with_secrets_compared(secrets_compared)
-    .with_related_kept(related_kept))
+    .with_secrets_compared(secrets_compared))
 }
 
 /// 批量无引擎结构自洽检验（支持按 `source_type_filter` 跑 fixture 16 份或全量 78 份）。
