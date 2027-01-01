@@ -13,7 +13,6 @@ use crate::deviation::ApprovedDeviation;
 use crate::diff::FieldDiff;
 use crate::manifest::gm7_root;
 use crate::project::{DiffScope, normalize_array_indices};
-use crate::related::RelatedKept;
 use crate::secrets::SecretsCompared;
 
 /// 单局对账报告。
@@ -56,9 +55,6 @@ pub struct GameReport {
     /// 参与对账的奥秘条目数（奥秘不在口径里时不出现）。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub secrets_compared: Option<SecretsCompared>,
-    /// `--related-layer` 时 Oracle 侧留下的关联卡条目数（其余口径不出现在 JSON 里）。
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub related_kept: Option<RelatedKept>,
 }
 
 impl GameReport {
@@ -91,7 +87,6 @@ impl GameReport {
             elapsed_ms,
             counters_compared: None,
             secrets_compared: None,
-            related_kept: None,
         }
     }
 
@@ -140,13 +135,6 @@ impl GameReport {
         self
     }
 
-    /// 记录 `--related-layer` 过滤后 Oracle 侧留下的条目数。
-    #[must_use]
-    pub fn with_related_kept(mut self, kept: Option<RelatedKept>) -> Self {
-        self.related_kept = kept;
-        self
-    }
-
     /// 构造单局结构失配报告（如对局切分与 manifest 不一致、manifest 局号非法等），
     /// 供整次运行继续汇总、落盘 `last.json` 并按退出码 1 返回。
     pub fn structural_error(slug: String, reason: String, elapsed_ms: u64) -> Self {
@@ -168,7 +156,6 @@ impl GameReport {
             elapsed_ms,
             counters_compared: None,
             secrets_compared: None,
-            related_kept: None,
         }
     }
 }
@@ -215,9 +202,6 @@ pub struct RunReport {
     /// 各局参与对账的奥秘条目数之和（奥秘不在口径里时不出现）。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub secrets_compared: Option<SecretsCompared>,
-    /// `--related-layer` 时各局 Oracle 侧留下的关联卡条目数之和（其余口径不出现在 JSON 里）。
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub related_kept: Option<RelatedKept>,
     /// 总耗时（毫秒）。
     pub elapsed_ms: u64,
     /// 按 `field_path` 汇总的差异局数（降序）。
@@ -295,13 +279,6 @@ impl RunReport {
                 let mut sum = SecretsCompared::default();
                 for c in games.iter().filter_map(|g| g.secrets_compared) {
                     sum += c;
-                }
-                sum
-            }),
-            related_kept: scope.related_layer.as_ref().map(|_| {
-                let mut sum = RelatedKept::default();
-                for k in games.iter().filter_map(|g| g.related_kept) {
-                    sum += k;
                 }
                 sum
             }),
@@ -424,13 +401,6 @@ impl RunReport {
                 s,
                 "奥秘：比对活跃奥秘 {} 条（{} 个采样点）、secret_list {} 行（{} 局合计）",
                 c.active, c.samples, c.list_rows, self.total_games
-            );
-        }
-        if let Some(k) = self.related_kept {
-            let _ = writeln!(
-                s,
-                "关联卡按层过滤：Oracle 侧留下 related_cards {} 条、opponent_tracker.related_cards {} 条（{} 局合计）",
-                k.related_cards, k.opponent_tracker, self.total_games
             );
         }
         if !self.is_full_phase2 {

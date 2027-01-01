@@ -15,7 +15,6 @@ use hs_oracle::manifest::default_oracle_dir;
 use hs_oracle::project::{
     DiffScope, STAGE3_SECTIONS, StagePreset, VALID_SECTIONS, parse_unexclude,
 };
-use hs_oracle::related::RelatedLayer;
 use hs_oracle::report::default_summary_path;
 
 fn usage() -> &'static str {
@@ -27,13 +26,9 @@ oracle-diff — Golden Oracle 全量对账工具
 选项：
   --engine <hs-engine|echo|null>  指定对账引擎（默认 hs-engine）
   --stage <2-core|2-entities|2-full|3-full>
-                                  指定口径预设（默认 2-full；3-full = 2-full 再摘除 6 项阶段 3
-                                  投影、只剩 queued_action_count，阶段 3 收尾前必有 Diff，不进门禁）
-  --unexclude <field>             临时摘除一项阶段 3 投影纳入对账（可重复）：secrets、counters（2-full 都已含）、
-                                  active_effects、highlights（2-full 已含）、related_cards、
-                                  opponent_tracker.related_cards；queued_action_count 不能摘除
-  --related-layer <L1|L2|L3>      摘除 related_cards 与 opponent_tracker.related_cards，且只比源卡在
-                                  rules/inventory.toml 里属于该层的条目（T3-02 临时口径，T3-06 删除）
+                                  指定口径预设（默认 2-full；3-full 还比较 active_effects，只排除 queued_action_count）
+  --unexclude <field>             临时摘除一项阶段 3 投影纳入对账（可重复）：active_effects 或 2-full 已含的
+                                  secrets、counters、highlights、related_cards、opponent_tracker.related_cards
   --sections <a,b,c>              进一步收窄到指定面板（逗号分隔）
   --fields <x,y,z>                进一步收窄到指定字段路径（逗号分隔，如 turn,entities.zone）
   --slugs <a,b,c>                 只跑指定的对局 slug（逗号分隔）
@@ -87,7 +82,6 @@ fn parse_args(args: &[String]) -> Result<ParseOutcome, String> {
     let mut all_diffs = false;
     let mut verify_sha256 = true;
     let mut unexcluded: BTreeSet<String> = BTreeSet::new();
-    let mut related_layer: Option<RelatedLayer> = None;
 
     let mut i = 0;
     while i < args.len() {
@@ -117,10 +111,6 @@ fn parse_args(args: &[String]) -> Result<ParseOutcome, String> {
             "--unexclude" => {
                 let v = next_val("--unexclude", &mut i)?;
                 unexcluded.insert(parse_unexclude(&v)?.to_owned());
-            }
-            "--related-layer" => {
-                let v = next_val("--related-layer", &mut i)?;
-                related_layer = Some(RelatedLayer::load(v.trim())?);
             }
             "--sections" => {
                 let v = next_val("--sections", &mut i)?;
@@ -162,8 +152,6 @@ fn parse_args(args: &[String]) -> Result<ParseOutcome, String> {
                     })?;
                 } else if let Some(v) = other.strip_prefix("--unexclude=") {
                     unexcluded.insert(parse_unexclude(v)?.to_owned());
-                } else if let Some(v) = other.strip_prefix("--related-layer=") {
-                    related_layer = Some(RelatedLayer::load(v.trim())?);
                 } else if let Some(v) = other.strip_prefix("--sections=") {
                     let list = parse_csv(v);
                     if list.is_empty() {
@@ -206,7 +194,6 @@ fn parse_args(args: &[String]) -> Result<ParseOutcome, String> {
             sections,
             fields,
             unexcluded,
-            related_layer,
         },
         slugs,
         source_type_filter: None,
@@ -259,14 +246,7 @@ fn main() -> ExitCode {
                 );
             }
             write_stdout_ignoring_pipe(&report.format_human());
-            // 按层过滤一条都没留下，对账就是空转：当失败处理。
-            if report.related_kept.is_some_and(|k| k.related_cards == 0) {
-                eprintln!(
-                    "oracle-diff: --related-layer 过滤后 Oracle 侧一条 related_cards 都没有，对账无效"
-                );
-                return ExitCode::from(1);
-            }
-            // 同理：口径里有计数器，却没有一条有值的可比。
+            // 口径里有计数器，却没有一条有值的可比。
             if report
                 .counters_compared
                 .is_some_and(|c| c.entries == 0 || (c.with_value == 0 && config.slugs.is_none()))
@@ -377,14 +357,20 @@ mod tests {
 
     #[test]
     fn stage3_switches() {
-        // 默认口径只带已正式摘除的 counters（T3-03）与 secrets（T3-04）和 highlights（T3-05）。
+        // 默认口径只带已正式摘除的 counters（T3-03）、secrets（T3-04）、highlights（T3-05）和两项关联卡（T3-06）。
         let ParseOutcome::Run(cfg) = parse_args(&args(&[])).unwrap() else {
             panic!("expected Run");
         };
         assert!(cfg.scope.unexcluded.is_empty());
         assert_eq!(
             cfg.scope.unexcluded_panels(),
-            vec!["secrets", "counters", "highlights"]
+            vec![
+                "secrets",
+                "counters",
+                "highlights",
+                "related_cards",
+                "opponent_tracker.related_cards"
+            ]
         );
 
         // --unexclude 可重复、两种写法都认。
@@ -402,6 +388,7 @@ mod tests {
                 "secrets",
                 "counters",
                 "highlights",
+                "related_cards",
                 "opponent_tracker.related_cards"
             ]
         );
@@ -428,31 +415,5 @@ mod tests {
 
         // 阶段 3 顶级面板可作 --sections 收窄。
         assert!(parse_args(&args(&["--stage", "3-full", "--sections", "secrets"])).is_ok());
-    }
-
-    #[test]
-    fn related_layer_switch() {
-        for list in [&["--related-layer", "L1"][..], &["--related-layer=L1"]] {
-            let ParseOutcome::Run(cfg) = parse_args(&args(list)).unwrap() else {
-                panic!("expected Run");
-            };
-            let layer = cfg.scope.related_layer.as_ref().expect("打开了按层过滤");
-            assert_eq!(layer.layer, "L1");
-            assert!(layer.cards.contains("CAP_805"));
-            assert_eq!(
-                cfg.scope.unexcluded_panels(),
-                vec![
-                    "secrets",
-                    "counters",
-                    "highlights",
-                    "related_cards",
-                    "opponent_tracker.related_cards"
-                ]
-            );
-            assert!(!cfg.scope.is_full_phase2());
-            assert!(cfg.scope.describe().contains("related-layer=L1"));
-        }
-        assert!(parse_args(&args(&["--related-layer", "L9"])).is_err());
-        assert!(parse_args(&args(&["--related-layer"])).is_err());
     }
 }

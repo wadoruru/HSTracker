@@ -17,6 +17,7 @@
 use hs_carddb::{Card, CardClass, CardIdx, CardSet};
 
 pub mod counters;
+pub mod hooks;
 pub mod pool_stats;
 pub mod predicates;
 pub mod related;

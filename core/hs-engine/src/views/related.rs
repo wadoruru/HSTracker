@@ -1,4 +1,4 @@
-//! 关联卡视图（L1 / L2）：把 [`crate::GameState`] 与两张记牌器视图喂给 `hs_rules::related`。
+//! 关联卡视图（L1 / L2 / L3）：把 [`crate::GameState`] 与两张记牌器视图喂给 `hs_rules::related`。
 //!
 //! 三个调用点的取数同旧版 Oracle 导出（`GoldenOracleExportTests.swift` `relatedCards`）：
 //! - 我方 `player.hand`；
@@ -6,13 +6,15 @@
 //! - 记牌器行：我方 `cards` + 分区 `deck` / `hand` / `played`，对手同样一份。旧版对手那份还拼了
 //!   「对手可能持有」（`opponentModel.relatedCards`），与对手已知行合并去重。
 
-use hs_carddb::{CardClass, db};
+use hs_carddb::{CardClass, CardIdx, db};
 use hs_model::{Entity, GameTag, OpponentTrackerView, PlayerTrackerView, Side, StoredCard, Zone};
-use hs_rules::predicates::{DeadMinion, DiscoveryInput, Predicates};
-use hs_rules::related::{PoolSummary, RelatedCards};
+use hs_rules::predicates::{DiscoveryInput, Predicates, ProcessedCard};
+use hs_rules::related::{PoolSummary, RelatedCards, refs};
 
 use crate::GameState;
 
+#[cfg(test)]
+mod history_tests;
 mod targets;
 
 /// 三个调用点的关联卡。`player` / `opponent` 是同一状态下的 [`super::player_tracker`] /
@@ -30,7 +32,7 @@ pub fn related_cards_with_legal(
     st: &GameState,
     player: &PlayerTrackerView,
     opponent: &OpponentTrackerView,
-    legal: Option<&std::collections::BTreeSet<hs_carddb::CardIdx>>,
+    legal: Option<&std::collections::BTreeSet<CardIdx>>,
 ) -> RelatedCards {
     let objectives = [Side::Player, Side::Opponent].into_iter().flat_map(|side| {
         st.side_in_zone(side, Zone::Secret)
@@ -54,8 +56,30 @@ pub fn related_cards_with_legal(
             .side(side)
             .dead_minions
             .iter()
-            .filter_map(|&id| processed_minion(st, side, st.entities.get(id)?));
+            .filter_map(|&id| processed_card(st, side, st.entities.get(id)?));
         rules.from_dead_minions(id, class, dead)
+    };
+    let player_class = current_class(st, Side::Player);
+    let class_for = |side| match side {
+        Side::Player => player_class,
+        Side::Opponent => opponent_class,
+    };
+    let turn = std::cell::LazyCell::new(|| st.turn_number());
+    let hook = |side: Side, card_id: CardIdx| {
+        hs_rules::hooks::resolve(
+            card_id,
+            &hs_rules::hooks::Input {
+                owner: st.side(side),
+                other: st.side(side.other()),
+                side,
+                class: class_for(side),
+                turn: *turn,
+                entities: &st.entities,
+                process: &|s, e| processed_card(st, s, e),
+                controlled: &|s| st.side_entities(s).collect(),
+                revealed: &|s| st.revealed_entities(s).collect(),
+            },
+        )
     };
     let possible = if st.game_ended && st.settings.clear_trackers_end {
         Vec::new()
@@ -66,7 +90,13 @@ pub fn related_cards_with_legal(
                 .as_deref()
                 .and_then(super::counters::class),
             legal,
-            |id| from_dead(Side::Opponent, id, opponent_class).map_or(0, |v| v.len()),
+            |idx| {
+                let id = db().card(idx).card_id().as_str();
+                from_dead(Side::Opponent, id, opponent_class).map_or_else(
+                    || hook(Side::Opponent, idx).map_or(0, |v| v.len()),
+                    |v| v.len(),
+                )
+            },
         )
     };
     let opponent_rows = opponent
@@ -96,26 +126,26 @@ pub fn related_cards_with_legal(
             .filter_map(|e| e.card.log_id())
             .collect::<std::collections::BTreeSet<_>>()
     });
-    let player_class = current_class(st, Side::Player);
     let mut result = hs_rules::related::related_cards(
         st.side_in_zone(Side::Player, Zone::Hand),
         objectives,
         player_rows.chain(opponent_rows),
-        |side, id, entity| {
-            let class = match side {
-                Side::Player => player_class,
-                Side::Opponent => opponent_class,
-            };
+        |side, effect, entity| {
+            let id = effect.log_id()?;
+            let class = class_for(side);
             if let Some(cards) = from_dead(side, id, class).or_else(|| {
                 hs_rules::related::related_for_player(id, side, class, &st.rules.counters)
             }) {
-                return Some((cards, None));
+                return Some((refs(cards), None));
             }
             if !rules.is_discover(id) {
+                if let Some(cards) = effect.known().and_then(|idx| hook(side, idx)) {
+                    return Some((cards, None));
+                }
                 if entity.is_none() && !stored_ids.contains(id) {
                     return None;
                 }
-                return stored_cards(st, side, id, entity).map(|cards| (cards, None));
+                return stored_cards(st, side, id, entity).map(|cards| (refs(cards), None));
             }
             let deck = match side {
                 Side::Player if player.groups.is_some() => flat.as_slice(),
@@ -142,7 +172,7 @@ pub fn related_cards_with_legal(
                             has_minions: false,
                             count: 0,
                         });
-                        return Some((stored, stats));
+                        return Some((refs(stored), stats));
                     }
                     stored
                 }
@@ -156,7 +186,7 @@ pub fn related_cards_with_legal(
                     count: related.len(),
                 })
             };
-            Some((related, stats))
+            Some((refs(related), stats))
         },
     );
     result.opponent_possible = possible;
@@ -210,7 +240,7 @@ fn current_class(st: &GameState, side: Side) -> CardClass {
 }
 
 /// CardUtils.getProcessedCardFromEntity：变形后按最新卡 ID，星舰和奇利亚斯用组件重建。
-fn processed_minion(st: &GameState, side: Side, e: &Entity) -> Option<DeadMinion> {
+fn processed_card(st: &GameState, side: Side, e: &Entity) -> Option<ProcessedCard> {
     use super::rows::listable;
     use crate::cards::{ZILLIAX_DELUXE_3000, is_starship};
     let id = listable(e.latest_card())?;
@@ -219,7 +249,7 @@ fn processed_minion(st: &GameState, side: Side, e: &Entity) -> Option<DeadMinion
             StoredCard::Card(card) => listable(card),
             StoredCard::Entity(id) => listable(&st.entities.get(*id)?.card),
         });
-        return Some(DeadMinion::assembled(listable(&e.card)?, pieces, 10));
+        return Some(ProcessedCard::assembled(listable(&e.card)?, pieces, 10));
     }
     if side == Side::Player
         && db()
@@ -243,13 +273,13 @@ fn processed_minion(st: &GameState, side: Side, e: &Entity) -> Option<DeadMinion
         let display = modules()
             .find(|&i| !db().card(i).zilliax_functional_module())
             .unwrap_or(id);
-        return Some(DeadMinion::assembled(
+        return Some(ProcessedCard::assembled(
             display,
             modules().filter(|&i| db().card(i).zilliax_functional_module()),
             0,
         ));
     }
-    Some(DeadMinion::new(id))
+    Some(ProcessedCard::new(id))
 }
 
 /// Game.getRelatedCards：发现池为空时，手牌和任务只看悬停实体；记牌器按实体 ID 拼接。
@@ -258,7 +288,7 @@ fn stored_cards(
     side: Side,
     id: &str,
     entity: Option<&Entity>,
-) -> Option<Vec<hs_carddb::CardIdx>> {
+) -> Option<Vec<CardIdx>> {
     let mut entities = match entity {
         Some(e) => vec![e],
         None => st
@@ -310,7 +340,10 @@ mod tests {
         assert_eq!(result.opponent_possible.len(), 1);
         assert_eq!(result.opponent_possible[0].count, 1);
         assert!(result.opponent_possible[0].card.is(cards::ETC_208));
-        assert_eq!(result.by_tracker_row[0].related, [cards::EX1_543; 2]);
+        assert_eq!(
+            result.by_tracker_row[0].related,
+            refs(vec![cards::EX1_543; 2])
+        );
         assert_eq!(result.by_tracker_row[0].side, Side::Opponent);
         assert!(
             related_cards(&st, &Default::default(), &Default::default())
@@ -369,15 +402,15 @@ mod tests {
         tag_change(&mut st, GameTag::Corpses, 1, 11, true);
         assert_eq!(st.player.corpses_left, None);
         invoke_queued_actions(&mut st);
-        assert_eq!(pool(&st), [cards::EX1_298]);
+        assert_eq!(pool(&st), refs(vec![cards::EX1_298]));
         tag_change(&mut st, GameTag::CorpsesSpentThisGame, 1, 7, false);
-        assert_eq!(pool(&st), [cards::CS2_182]);
+        assert_eq!(pool(&st), refs(vec![cards::CS2_182]));
         tag_change(&mut st, GameTag::Corpses, 2, 8, false);
         assert_eq!(st.opponent.corpses_left, Some(8));
         tag_change(&mut st, GameTag::CorpsesSpentThisGame, 1, 11, false);
-        assert_eq!(pool(&st), [cards::CS2_231]);
+        assert_eq!(pool(&st), refs(vec![cards::CS2_231]));
         tag_change(&mut st, GameTag::Corpses, 1, 15, false);
-        assert_eq!(pool(&st), [cards::CS2_182]);
+        assert_eq!(pool(&st), refs(vec![cards::CS2_182]));
         crate::lifecycle::reset(&mut st);
         assert_eq!(st.player.corpses_left, None);
         assert_eq!(st.opponent.corpses_left, None);
@@ -401,8 +434,8 @@ mod tests {
         let result =
             related_cards_with_legal(&st, &Default::default(), &Default::default(), Some(&legal));
         assert_eq!(result.by_entity.len(), 2);
-        assert_eq!(result.by_entity[0].related, [cards::CS2_200]);
-        assert_eq!(result.by_entity[1].related, [cards::CS2_231]);
+        assert_eq!(result.by_entity[0].related, refs(vec![cards::CS2_200]));
+        assert_eq!(result.by_entity[1].related, refs(vec![cards::CS2_231]));
         let mut first = Entity::new(44);
         first.card = cards::CATA_614.into();
         first.set_tag(GameTag::TagScriptDataNum1, 13);
@@ -430,9 +463,9 @@ mod tests {
         let result = related_cards(&st, &player, &OpponentTrackerView::default());
         assert_eq!(
             result.by_tracker_row[0].related,
-            [cards::EX1_029, cards::EX1_029]
+            refs(vec![cards::EX1_029, cards::EX1_029])
         );
-        assert_eq!(result.by_tracker_row[1].related, [cards::EX1_029]);
+        assert_eq!(result.by_tracker_row[1].related, refs(vec![cards::EX1_029]));
     }
 
     #[test]
@@ -449,7 +482,7 @@ mod tests {
         let result = related_cards(&st, &Default::default(), &Default::default());
         assert_eq!(result.by_entity.len(), 2);
         for e in &result.by_entity {
-            assert_eq!(e.related, [cards::CS2_231]);
+            assert_eq!(e.related, refs(vec![cards::CS2_231]));
         }
         assert!(result.by_entity[0].pool_stats.is_none());
         assert!(matches!(

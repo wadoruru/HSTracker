@@ -26,7 +26,6 @@ use crate::record::{
     OraclePlainDeck, OraclePlayerTracker, OraclePositionalCardRow, OracleSideboard, OracleState,
     OracleTrackerCounts, PanelValue,
 };
-use crate::related::RelatedLayer;
 use crate::structure::{BoundDeck, MatchInfo};
 
 /// `hs-engine` 的对账适配器。
@@ -36,8 +35,6 @@ pub struct EngineAdapter {
     player_deck: Option<OraclePlainDeck>,
     /// 要投影的阶段 3 投影（已摘除项；new() 不投影，for_scope 按口径选择）。
     stage3: Vec<&'static str>,
-    /// `--related-layer` 的按层过滤（两边同口径过滤）。
-    related_layer: Option<RelatedLayer>,
 }
 
 impl Default for EngineAdapter {
@@ -48,30 +45,25 @@ impl Default for EngineAdapter {
             engine,
             player_deck: None,
             stage3: Vec::new(),
-            related_layer: None,
         }
     }
 }
 
 impl EngineAdapter {
-    /// 干净引擎，设置同 Oracle 导出时；不投影任何阶段 3 投影（默认口径用）。
+    /// 干净引擎，设置同 Oracle 导出时；不投影任何阶段 3 投影。
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// 按对账口径建：只投影本口径摘除了的阶段 3 投影，`--related-layer` 时同口径过滤。
+    /// 按对账口径建：只投影本口径摘除了的阶段 3 投影。
     pub fn for_scope(scope: &DiffScope) -> Self {
         Self {
             stage3: scope.unexcluded_panels(),
-            related_layer: scope.related_layer.clone(),
             ..Self::default()
         }
     }
 
     /// 阶段 3 投影：只算本口径摘除了的项；还没实现的项不出现（对账时按 `null` 报「尚未实现」）。
-    ///
-    /// T3-02 起有 `related_cards`（L1 静态卡池）与 `opponent_tracker.related_cards`（L1 没有
-    /// 「对手可能持有」的卡，恒为空数组）；T3-03 起有 `counters`，T3-04 起有 `secrets`，T3-05 起有 `highlights`。
     fn project_stage3(
         &self,
         st: &GameState,
@@ -81,7 +73,7 @@ impl EngineAdapter {
         let mut out = Vec::new();
         let related = std::cell::LazyCell::new(|| related_cards(st, player, opponent));
         for &panel in &self.stage3 {
-            let mut value = match panel {
+            let value = match panel {
                 // 导出时没有网络，没有合法卡表
                 "counters" => {
                     let projected = crate::counters::project_counters(&counters(st, None));
@@ -108,9 +100,6 @@ impl EngineAdapter {
                 }
                 _ => continue,
             };
-            if let Some(layer) = &self.related_layer {
-                layer.filter(panel, &mut value);
-            }
             out.push((panel, PanelValue::Json(value)));
         }
         crate::record::Stage3Panels(out)

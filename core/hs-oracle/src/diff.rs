@@ -696,6 +696,51 @@ mod tests {
     }
 
     #[test]
+    fn default_scope_compares_related_order_and_possible_rows() {
+        use crate::record::Stage3Panels;
+        let make = |ids: [&str; 2], possible: &str| OracleState {
+            stage3: Stage3Panels(vec![
+                (
+                    "related_cards",
+                    PanelValue::Json(serde_json::json!({
+                        "by_entity": [], "by_tracker_row": [{"effect_card_id":"TOT_343",
+                            "related_card_ids":ids,"related_card_ids_sorted":["A","B"]}]
+                    })),
+                ),
+                (
+                    "opponent_tracker.related_cards",
+                    PanelValue::Json(serde_json::json!([{"card_id":possible}])),
+                ),
+            ]),
+            ..Default::default()
+        };
+        let mut diffs = Vec::new();
+        let loc = DiffLocation {
+            segment: 0,
+            kind: "block_end",
+            source_file: "Power.log",
+            line_no: 7,
+        };
+        compare_state(
+            &make(["A", "B"], "SW_044"),
+            &make(["B", "A"], "MIS_102"),
+            &DiffScope::full_phase2(),
+            loc,
+            true,
+            &mut diffs,
+        );
+        let paths: Vec<_> = diffs.iter().map(|d| d.field_path.as_str()).collect();
+        assert_eq!(
+            paths,
+            [
+                "related_cards.by_tracker_row[0].related_card_ids[0]",
+                "related_cards.by_tracker_row[0].related_card_ids[1]",
+                "opponent_tracker.related_cards[0].card_id"
+            ]
+        );
+    }
+
+    #[test]
     fn default_scope_reports_changed_highlight_color() {
         use crate::record::Stage3Panels;
         let make = |color: &str| OracleState {

@@ -8,12 +8,21 @@ use std::collections::BTreeSet;
 
 /// 星舰与奇利亚斯按组件重算身材和机制。空组件列表也会覆盖原机制。
 #[derive(Debug)]
-pub struct DeadMinion {
+pub struct ProcessedCard {
     pub row: CardRow,
     pub mechanics: Option<Vec<GameTag>>,
 }
 
-impl DeadMinion {
+impl ProcessedCard {
+    pub(crate) fn card(&self) -> hs_carddb::Card {
+        self.row.card.card().expect("还原后的牌一定来自卡库")
+    }
+    pub(crate) fn has(&self, tag: GameTag) -> bool {
+        self.mechanics
+            .as_ref()
+            .map_or_else(|| self.card().has_mechanic(tag), |tags| tags.contains(&tag))
+    }
+
     pub fn new(id: CardIdx) -> Self {
         Self {
             row: CardRow::new(id.into()),
@@ -57,7 +66,7 @@ impl Predicates {
         &self,
         source: &str,
         class: CardClass,
-        dead: impl Iterator<Item = DeadMinion>,
+        dead: impl Iterator<Item = ProcessedCard>,
     ) -> Option<Vec<CardIdx>> {
         let (&source, pool) = self.dead.get_key_value(source)?;
         let mut seen = BTreeSet::new();
@@ -116,13 +125,17 @@ mod tests {
     #[test]
     fn duplicates_cost_order_and_latest_mechanics() {
         let p = Predicates::registered();
-        let dead = || [CS2_231, CS2_200, CS2_231].into_iter().map(DeadMinion::new);
+        let dead = || {
+            [CS2_231, CS2_200, CS2_231]
+                .into_iter()
+                .map(ProcessedCard::new)
+        };
         let pool = |id| p.from_dead_minions(id, CardClass::Priest, dead());
         assert_eq!(pool("SCH_514"), Some(vec![CS2_200, CS2_231, CS2_231]));
         assert_eq!(pool("ICC_213"), Some(vec![CS2_200, CS2_231]));
         assert_eq!(pool("RLK_812"), Some(vec![CS2_231]));
         assert_eq!(pool("DED_512"), None);
-        let assembled = DeadMinion::assembled(CS2_231, [EX1_029].into_iter(), 10);
+        let assembled = ProcessedCard::assembled(CS2_231, [EX1_029].into_iter(), 10);
         assert_eq!(assembled.row.cost, 10);
         assert_eq!(
             p.from_dead_minions("DED_512", CardClass::Priest, [assembled].into_iter()),
